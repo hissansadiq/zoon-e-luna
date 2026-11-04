@@ -156,6 +156,7 @@ mark.placeholder { background: var(--color-saffron-soft); color: var(--color-ink
 .soon { font-size: 1.1rem; max-width: 36rem; }
 
 /* Shop grid and cards */
+.filters[data-pending] { visibility: hidden; }   /* keeps its space until the script runs, so the page does not jump */
 .filters { display: grid; gap: var(--space-md); margin-bottom: var(--space-lg); }
 .filter-label { display: block; font-size: 0.9rem; font-weight: 600; color: var(--color-muted); margin-bottom: var(--space-2xs); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
@@ -175,7 +176,7 @@ mark.placeholder { background: var(--color-saffron-soft); color: var(--color-ink
 .card-name { display: block; font-family: var(--font-display); font-size: 1.1rem; line-height: 1.25; margin-bottom: var(--space-2xs); overflow-wrap: break-word; }
 .card-price { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
 .card-note { display: block; font-size: 0.9rem; color: var(--color-muted); }
-.gi-small { margin-top: var(--space-2xs); font-size: 0.8rem; padding: var(--space-3xs) var(--space-xs); }
+.gi-small { display: block; width: fit-content; margin-top: var(--space-2xs); font-size: 0.8rem; padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius); }
 .flag { position: absolute; left: var(--space-xs); top: var(--space-xs); background: var(--color-saffron); color: var(--color-ink); font-size: 0.8rem; font-weight: 700; padding: var(--space-3xs) var(--space-xs); border-radius: var(--space-3xs); }
 .flag-out { left: auto; right: var(--space-xs); background: var(--color-ink); color: var(--color-paper); }
 .flag.inline { position: static; display: inline-block; }

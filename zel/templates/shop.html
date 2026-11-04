@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import card with context %}
+{% block head_extra %}<noscript><style>.filters{display:none}</style></noscript>{% endblock %}
 {% block content %}
 <section class="page-head">
   <div class="wrap">
@@ -10,7 +11,7 @@
 <section class="section">
   <div class="wrap">
   {% if items %}
-    <div class="filters" data-filters hidden aria-label="{{ t.filter_label }}" role="group">
+    <div class="filters" data-filters data-pending aria-label="{{ t.filter_label }}" role="group">
       <div class="filter-group" data-filter="band">
         <span class="filter-label" id="fp">{{ t.filter_price }}</span>
         <div class="chips" role="group" aria-labelledby="fp">

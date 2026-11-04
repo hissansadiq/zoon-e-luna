@@ -3,6 +3,8 @@ CSS, JS or channel text. The repo is private precisely because products.csv hold
 import re
 from pathlib import Path
 
+import pytest
+
 import build as build_cli
 from tests.helpers import make_product
 from zel.catalogue import load_products
@@ -77,3 +79,18 @@ def test_real_catalogue_never_leaks_costs_into_site_or_channels(tmp_path):
                 assert not pattern.search(body), f"{p.sku}: landed cost {cost} found in {f}"
                 assert "landed" not in body.lower(), f
                 assert p.notes not in body, f
+
+
+def test_leak_detector_fires_on_a_leaking_file_and_ignores_lookalikes(tmp_path):
+    """Negative control: a detector that never fires proves nothing."""
+    (tmp_path / "a.html").write_text("<p>cost \u20ac17,31</p>", encoding="utf-8")
+    with pytest.raises(AssertionError, match="landed cost 17.31"):
+        assert_no_leak(tmp_path, "17.31", "NOTE")
+    (tmp_path / "a.html").write_text("<p>price 117.31 and 17.315</p>", encoding="utf-8")
+    assert_no_leak(tmp_path, "17.31", "NOTE")
+    (tmp_path / "a.html").write_text('{"landed_cost_eur": 5}', encoding="utf-8")
+    with pytest.raises(AssertionError):
+        assert_no_leak(tmp_path, "99.99", "NOTE")
+    (tmp_path / "a.html").write_text("<p>INTERNAL-SUPPLIER-NOTE-XYZ</p>", encoding="utf-8")
+    with pytest.raises(AssertionError, match="internal note"):
+        assert_no_leak(tmp_path, "99.99", "INTERNAL-SUPPLIER-NOTE-XYZ")

@@ -299,15 +299,32 @@ def test_shop_cards_carry_filter_data(tmp_path, photos_dir):
     assert "shop.js" in html
 
 
+TIER_WORDS = re.compile(r"\b(entry|core|halo|essentials|essenziali)\b|data-tier", re.IGNORECASE)
+
+
+def tier_words(text):
+    return sorted({m.group(0).lower() for m in TIER_WORDS.finditer(text)})
+
+
+def test_tier_word_detector_fires_on_bad_input():
+    """Negative control for the tier-name test below."""
+    assert tier_words('<li data-tier="entry">Halo</li>') == ["data-tier", "entry", "halo"]
+    assert tier_words("<p>The Core Edit, Entry level</p>") == ["core", "entry"]
+    assert tier_words("<p>Stola in lana, fino a \u20ac50</p>") == []
+
+
 def test_tier_names_are_never_customer_visible(tmp_path, photos_dir):
     prods = [make_product(sku="ZL-1", tier="entry", price_eur="29", landed_cost_eur="11"),
              make_product(sku="ZL-2", tier="core"),
              make_product(sku="ZL-3", tier="halo", price_eur="189", landed_cost_eur="75", gi_certified="true", gi_cert_ref="R1")]
     out = build(tmp_path, prods, photos_dir)
-    for f in out.rglob("*.html"):
-        html = f.read_text(encoding="utf-8")
-        assert not re.search(r"\b(entry|core|halo|essentials|essenziali)\b", html, re.IGNORECASE), f
-        assert "data-tier" not in html and "tier" not in Page(html).text.lower()
+    for f in out.rglob("*"):
+        if f.suffix in (".html", ".xml", ".css", ".js", ".txt"):
+            assert tier_words(f.read_text(encoding="utf-8")) == [], f
+    cfg_ = cfg(tmp_path)
+    from zel.channels import write_channels
+    for f in write_channels(prods, cfg_, tmp_path / "ch"):
+        assert tier_words(f.read_text(encoding="utf-8")) == [], f
 
 
 def test_gi_badge_is_visible_on_cards_and_product_pages_only_for_certified(tmp_path, photos_dir):

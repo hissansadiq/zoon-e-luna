@@ -224,7 +224,7 @@ def test_no_dashes_in_generated_text(tmp_path, rows):
     cfg = config(tmp_path)
     for p in products():
         for name, text in render_channels(p, cfg, rows).items():
-            assert "—" not in text and "–" not in text, (p.sku, name)
+            assert "\u2014" not in text and "\u2013" not in text, (p.sku, name)
 
 
 def test_write_channels_also_exports_the_dictionary(tmp_path, rows):

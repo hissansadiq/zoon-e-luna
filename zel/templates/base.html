@@ -27,6 +27,7 @@
 <meta property="og:image:alt" content="{{ og_image_alt }}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="{{ u('/static/css/site.css') }}">
+{% block head_extra %}{% endblock %}
 {% for ld in json_ld %}<script type="application/ld+json">{{ ld | safe }}</script>
 {% endfor %}
 {% if cfg.analytics.provider == 'goatcounter' %}<script data-goatcounter="https://{{ cfg.analytics.goatcounter_code }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

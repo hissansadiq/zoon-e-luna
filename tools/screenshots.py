@@ -21,11 +21,16 @@ PORT = 8765
 BASE = f"http://localhost:{PORT}"
 OUT = ROOT / "docs" / "screenshots"
 PRODUCT_SLUG = os.environ.get("ZEL_SHOT_SKU", "zl-sample-003").lower()
+GI_SLUG = os.environ.get("ZEL_SHOT_GI_SKU", "zl-sample-005").lower()
 PAGES = {
     "home": {"it": "/", "en": "/en/"},
     "shop": {"it": "/negozio/", "en": "/en/shop/"},
     "product": {"it": f"/prodotto/{PRODUCT_SLUG}/", "en": f"/en/product/{PRODUCT_SLUG}/"},
+    "product-gi": {"it": f"/prodotto/{GI_SLUG}/", "en": f"/en/product/{GI_SLUG}/"},
+    "guide": {"it": "/come-riconoscere-la-vera-pashmina/", "en": "/en/how-to-tell-real-pashmina/"},
 }
+ONLY_375 = {("home", "it"), ("shop", "it"), ("product-gi", "it"), ("guide", "it")}   # the 375px Italian set
+SKIP_ELSEWHERE = {"guide"}   # the guide is only shot at 375px
 
 
 def serve(directory):
@@ -61,12 +66,17 @@ def main():
         devices = {
             "iphone": dict(pw.devices["iPhone 14"]),
             "desktop": {"viewport": {"width": 1440, "height": 900}, "device_scale_factor": 2},
+            "375": {"viewport": {"width": 375, "height": 812}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True},
         }
         for device, options in devices.items():
             ctx = browser.new_context(**options)
             page = ctx.new_page()
             for name, langs in PAGES.items():
                 for lang, path in langs.items():
+                    if device == "375" and (name, lang) not in ONLY_375:
+                        continue
+                    if device != "375" and name in SKIP_ELSEWHERE:
+                        continue
                     page.goto(BASE + path, wait_until="networkidle")
                     scroll_through(page)
                     file = OUT / f"{name}-{lang}-{device}.png"
