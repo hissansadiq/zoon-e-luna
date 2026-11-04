@@ -202,20 +202,22 @@ def test_readme_does_not_mention_etsy():
 
 
 # ---- B8: the Cloudflare build command is exactly this ------------------------------------------------------------------
-BUILD_COMMAND = "pip install -r requirements.txt && python -m pytest -q && python build.py"
+BUILD_COMMAND = 'pip install -r requirements.txt "pytest>=8" && python -m pytest -q && python build.py'
 
 
 def test_readme_quotes_the_exact_cloudflare_build_command():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"`{BUILD_COMMAND}`" in readme
-    assert "pip install -r requirements.txt && python build.py`" not in readme
+    assert "pip install -r requirements.txt && python" not in readme   # the old commands are gone
 
 
 def test_the_build_command_can_run_on_a_clean_cloudflare_image():
-    """pytest must be in requirements.txt, and nothing needs a browser or node."""
+    """Cloudflare installs requirements.txt plus the explicit pytest, and never requirements-dev.txt."""
     reqs = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
-    assert "pytest" in reqs and "playwright" not in reqs
-    assert "playwright" in (ROOT / "requirements-dev.txt").read_text(encoding="utf-8").lower()
+    assert "jinja2" in reqs and "pillow" in reqs and "pytest" not in reqs and "playwright" not in reqs
+    dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8").lower()
+    assert "playwright" in dev and "pytest" in dev and "-r requirements.txt" in dev
+    assert "requirements-dev" not in BUILD_COMMAND and "playwright" not in BUILD_COMMAND
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert BUILD_COMMAND in ci
     assert "addopts" not in (ROOT / "pyproject.toml").read_text(encoding="utf-8")   # a second -q would hide the summary

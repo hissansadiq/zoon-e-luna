@@ -17,6 +17,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install, test and build (the exact command Cloudflare Pages runs)
-        run: pip install -r requirements.txt && python -m pytest -q && python build.py
+        run: |
+          pip install -r requirements.txt "pytest>=8" && python -m pytest -q && python build.py
       - name: Guards (margin, honest labelling, completeness, sample safety)
         run: python build.py --check

@@ -6,7 +6,7 @@ One repo, one source of truth (`catalogue/products.csv`), many outputs: a guarde
 
 I used your defaults and decided the rest. Change any of these and tell me.
 
-1. **Python 3.11 or newer.** The settings reader needs it. The libraries are Jinja2, Pillow (image resizing) and pytest. pytest is in `requirements.txt` on purpose: the Cloudflare build command runs the tests.
+1. **Python 3.11 or newer.** The settings reader needs it. The libraries are Jinja2 and Pillow (image resizing) in `requirements.txt`. pytest and Playwright are for development and live in `requirements-dev.txt`; Cloudflare never installs that file, its build command installs `pytest>=8` by itself.
 2. **The repo is private.** `products.csv` holds landed costs, so nothing deploys from GitHub Pages. The site deploys to Cloudflare Pages. A test proves that landed cost and the `notes` column never appear in any generated HTML, JSON-LD or channel file.
 3. **Guards apply to `live` and `sold_out` rows** (both are published). The honest-labelling guard applies to **every** row, drafts included, and reads name, description, material and care text in both languages.
 4. **Four guards beyond your three**, because they close real loopholes: a `SAMPLE` SKU must stay `draft`; a published product with `gi_certified=true` needs a real `gi_cert_ref` (not empty, not `[TO BE FILLED]`); a published product needs `tier` and `category` (the shop filters need them); every listed photo file must exist in `catalogue/photos/`.
@@ -100,7 +100,7 @@ The repo stays private. GitHub only runs the tests. Cloudflare builds and hosts 
 3. **Project name:** `zoon-e-luna`. This sets the address `https://zoon-e-luna.pages.dev`. If the name is taken, pick another and set `base_url` in `site.toml` to the new address.
 4. **Production branch:** `main`.
 5. **Framework preset:** None.
-6. **Build command:** `pip install -r requirements.txt && python -m pytest -q && python build.py`
+6. **Build command:** `pip install -r requirements.txt "pytest>=8" && python -m pytest -q && python build.py`
 7. **Build output directory:** `site`
 8. Open **Environment variables** and add `PYTHON_VERSION` = `3.12` (the repo also has a `.python-version` file; Cloudflare reads both).
 9. Press **Save and Deploy**. In the build log you should see `Guards OK`.

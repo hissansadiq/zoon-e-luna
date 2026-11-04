@@ -17,7 +17,7 @@
 - Sample rows: `status=draft` and `SAMPLE` in SKU. Production build excludes drafts. Only `--preview` includes them, noindex.
 - Italian at `/`, English at `/en/`, language switcher on every page.
 - No cart, no backend, no JS framework, no third-party requests by default (no web fonts, analytics off).
-- Repo is private. No GitHub Pages. Deploy is Cloudflare Pages (build `pip install -r requirements.txt && python build.py`, output `site/`). `landed_cost_eur` and `notes` never appear in any generated file.
+- Repo is private. No GitHub Pages. Deploy is Cloudflare Pages (build `pip install -r requirements.txt "pytest>=8" && python -m pytest -q && python build.py`, output `site/`). `landed_cost_eur` and `notes` never appear in any generated file.
 - Design follows the installed Hallmark skill (`.claude/skills/hallmark`), brand rules override it: product images only from `catalogue/photos/`.
 - Retail price >= 2.4x landed cost. Gates: 50 units, 40% gross margin, 30% stranger buyers, KILL above EUR 15 per sale.
 - No em dashes in any text or code comments.
