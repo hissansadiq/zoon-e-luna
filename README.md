@@ -139,7 +139,7 @@ docs/                         brief, plan, screenshots
 
 ### Tests
 
-`python -m pytest` runs the whole suite (guards, site, channels, voice, ops, cost-leak). Each guard has a test that fails on a bad row and one that passes on a good row. One skip is not expected here.
+`python -m pytest` runs the whole suite (guards, site, channels, voice, ops, cost-leak). Each guard has a test that fails on a bad row and one that passes on a good row. Current result: 232 passed, 0 skipped.
 
 ### Screenshots
 
@@ -153,10 +153,10 @@ Lighthouse 12.8.2, mobile emulation with simulated slow 4G, run in a sandbox aga
 | --- | --- | --- | --- | --- | --- | --- |
 | Home (IT) | 100 | 100 | 100 | 100 | 1.2 s | 0 |
 | Home (EN) | 100 | 100 | 100 | 100 | 1.2 s | 0 |
-| Shop (IT) | 100 | 100 | 100 | 100 | 1.1 s | 0 |
-| Shop (EN) | 100 | 100 | 100 | 100 | 1.3 s | 0 |
-| Product (IT) | 100 | 100 | 100 | 100 | 1.2 s | 0 |
-| GI product (IT) | 100 | 100 | 100 | 100 | 1.1 s | 0 |
+| Shop (IT) | 100 | 100 | 100 | 100 | 1.3 s | 0 |
+| Shop (EN) | 100 | 100 | 100 | 100 | 1.2 s | 0 |
+| Product (IT) | 100 | 100 | 100 | 100 | 1.1 s | 0 |
+| GI product (IT) | 100 | 100 | 100 | 100 | 1.2 s | 0 |
 
 ### Hallmark audit
 

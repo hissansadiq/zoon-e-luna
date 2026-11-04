@@ -280,3 +280,27 @@ def test_photos_are_responsive_webp_and_lazy_below_the_fold(tmp_path, photos_dir
     product = (out / "prodotto" / "zl-1" / "index.html").read_text(encoding="utf-8")
     gallery = [i for i in re.findall(r"<img [^>]*>", product) if "/img/" in i]
     assert "fetchpriority=\"high\"" in gallery[0]
+
+
+# ---- product images come only from catalogue/photos, never from stock or a library --------------------------------------
+def test_product_images_only_come_from_catalogue_photos(tmp_path, photos_dir):
+    """Every image a page shows is a file this build wrote under /img/ from catalogue/photos. No remote image
+    anywhere (no stock, Wikimedia or library photo), in markup, srcset, share images or CSS."""
+    prods = [make_product(sku="ZL-1", photos="test-1.jpg;test-2.jpg"), make_product(sku="ZL-2")]
+    out = build(tmp_path, prods, photos_dir)
+    for f in out.rglob("*.html"):
+        pg = Page(f.read_text(encoding="utf-8"))
+        for img in pg.imgs:
+            assert img["src"].startswith("/img/") and "http" not in img["src"], (f, img["src"])
+            assert all(part.strip().startswith("/img/") for part in img["srcset"].split(",")), (f, img["srcset"])
+        og = pg.meta("og:image")
+        assert og.startswith(BASE + "/img/") or og == BASE + "/og-default.jpg", (f, og)
+    for f in (out / "static").rglob("*.css"):
+        assert not re.search(r"url\(\s*['\"]?https?:", f.read_text(encoding="utf-8")), f
+    written = {p.name for p in (out / "img").rglob("*")}
+    assert any(name.startswith("zl-1-2-") for name in written) and any(name.startswith("zl-2-1-") for name in written)
+
+
+def test_remote_image_detector_fires_on_bad_input():
+    bad = Page('<img src="https://upload.wikimedia.org/x.jpg" alt="a" srcset="https://images.unsplash.com/y 800w">')
+    assert "http" in bad.imgs[0]["src"] and not bad.imgs[0]["srcset"].strip().startswith("/img/")
