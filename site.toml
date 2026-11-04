@@ -1,0 +1,42 @@
+# Zoon e Luna site settings. Edit values between the quotes. Lines starting with # are notes.
+# Anything still saying [TO BE FILLED] is shown on the site exactly like that, on purpose.
+
+[business]
+name = "Zoon e Luna"
+legal_name = "[TO BE FILLED]"      # ragione sociale / full legal name of the business
+vat_number = "[TO BE FILLED]"      # P.IVA
+address = "[TO BE FILLED]"         # registered street address, Naples
+email = "[TO BE FILLED]"           # customer service email
+pec = ""                           # optional certified email (PEC); leave empty to hide
+city = "Napoli"
+country_it = "Italia"
+country_en = "Italy"
+instagram_url = ""                 # e.g. https://www.instagram.com/yourhandle ; empty hides the link
+
+[whatsapp]
+# International format, digits only, no plus sign, e.g. 39xxxxxxxxxx.
+# While empty, WhatsApp buttons open WhatsApp and let the visitor pick the contact.
+number = ""
+
+[site]
+# Used for sitemap, canonical links and share images. Must be where the site really lives.
+# GitHub Pages project site default; change when you add a custom domain (see README).
+base_url = "https://hissansadiq.github.io/zoon-e-luna"
+shipping_from = "Napoli"
+
+[analytics]
+# Cookieless analytics, OFF by default. provider = "none" | "goatcounter" | "cloudflare"
+provider = "none"
+goatcounter_code = ""              # the part before .goatcounter.com
+cloudflare_token = ""              # Cloudflare Web Analytics site token
+
+# Category names shown on the site. Add a line when you introduce a new category in products.csv.
+[categories.stole]
+it = "Stole"
+en = "Stoles"
+[categories.muffler]
+it = "Muffler"
+en = "Mufflers"
+[categories.papier-mache]
+it = "Papier-mâché"
+en = "Papier-mâché"
