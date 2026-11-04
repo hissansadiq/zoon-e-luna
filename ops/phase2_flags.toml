@@ -1,0 +1,2 @@
+# Manual flags for the Phase 2 (physical shop) gates. Change false to true when it is really true.
+popup_success = false     # one successful pop-up held
