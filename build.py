@@ -28,6 +28,7 @@ def parse_args(argv):
     ap.add_argument("--catalogue", default=str(ROOT / "catalogue" / "products.csv"))
     ap.add_argument("--photos", default=str(ROOT / "catalogue" / "photos"))
     ap.add_argument("--config", default=str(ROOT / "site.toml"))
+    ap.add_argument("--pronunciation", default=str(ROOT / "catalogue" / "pronunciation.csv"))
     ap.add_argument("--out", default=None, help="output folder (default site/, out/preview or out/channels)")
     ap.add_argument("--base-url", default=None, help="override site.base_url, e.g. http://localhost:8000")
     ap.add_argument("--preview", action="store_true", help="include drafts, add noindex")
@@ -60,13 +61,15 @@ def main(argv=None) -> int:
 
     if args.channels:
         from zel.channels import ChannelError, write_channels
+        from zel.pronunciation import load_pronunciation
         out = Path(args.out) if args.out else ROOT / "out" / "channels"
         try:
-            written = write_channels(products, cfg, out, include_draft=args.include_draft)
+            respellings = load_pronunciation(args.pronunciation) if Path(args.pronunciation).exists() else []
+            written = write_channels(products, cfg, out, include_draft=args.include_draft, respellings=respellings)
         except ChannelError as exc:
             print(f"BUILD FAILED: {exc}", file=sys.stderr)
             return 1
-        skus = sorted({p.parent.name for p in written})
+        skus = sorted({p.parent.name for p in written if p.suffix == '.txt'})
         print(f"Wrote {len(written)} files for {len(skus)} products into {out}")
         if not skus:
             print("No live products yet. Use --include-draft to preview the posts for drafts.")

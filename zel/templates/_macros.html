@@ -3,7 +3,7 @@
 {%- endmacro %}
 
 {% macro card(v, eager=False) -%}
-<li class="card" data-tier="{{ v.p.tier }}" data-category="{{ v.p.category }}">
+<li class="card" data-band="{{ v.band }}" data-category="{{ v.p.category }}" data-gi="{{ 'true' if v.gi else 'false' }}">
   <a class="card-link" href="{{ u(v.url) }}">
     <span class="card-media">
       {{ picture(v.cover, '(min-width: 56rem) 24vw, 46vw', eager) }}
@@ -11,9 +11,9 @@
       {% if v.is_sold_out %}<span class="flag flag-out">{{ t.sold_out }}</span>{% endif %}
     </span>
     <span class="card-body">
-      <span class="card-tier">{{ v.tier_label }}</span>
       <span class="card-name">{{ v.name }}</span>
       <span class="card-price">{{ v.price }}</span>
+      {% if v.gi %}<span class="gi-badge gi-small">{{ t.gi_badge }}</span>{% endif %}
     </span>
   </a>
 </li>

@@ -13,6 +13,7 @@ from pathlib import Path
 from .catalogue import Product
 from .guards import PLACEHOLDER, lint_text
 from .i18n import STRINGS, TECHNIQUE_KEYS, translate_terms
+from .pronunciation import apply_respellings, write_pls
 from .site import fmt_eur
 
 ETSY_TITLE_MAX = 140   # characters. Checked against current Etsy guides in Nov 2026, re-check in your Etsy seller help.
@@ -27,6 +28,7 @@ FILES = (
     "etsy.txt", "vinted.txt", "subito.txt", "instagram_it.txt", "instagram_en.txt",
     "video_script_it.txt", "video_script_en.txt", "whatsapp_status.txt",
 )
+AI_LABEL = "Voce generata con AI / AI-generated voice"   # last line of every caption that goes with an AI-voiced video
 CRAFT_TECHNIQUES = ("sozni", "aari", "kani", "papier-mache")  # the only ones we describe as handmade
 
 
@@ -229,6 +231,11 @@ def _subito_file(p, cfg):
     return f"TITOLO (max {VINTED_TITLE_MAX} caratteri)\n{_clip(p.name_it, VINTED_TITLE_MAX)}\n\nTESTO ANNUNCIO\n" + "\n".join(body) + "\n"
 
 
+def _ai_label(cfg: dict) -> list:
+    """The AI-voice disclosure, as the final line of a caption (switch off with video.ai_voice = false)."""
+    return ["", AI_LABEL] if cfg["video"]["ai_voice"] else []
+
+
 # ---- Instagram --------------------------------------------------------------------------------------
 HASHTAGS = {
     "it": {
@@ -282,7 +289,7 @@ def _instagram_file(p, cfg, lang):
     if cert:
         parts.append(cert)
     parts += [price, "", cta, "", " ".join(_hashtags(p, lang))]
-    return "\n".join(parts) + "\n"
+    return "\n".join(parts + _ai_label(cfg)) + "\n"
 
 
 # ---- WhatsApp status -----------------------------------------------------------------------------------
@@ -291,65 +298,75 @@ def _whatsapp_file(p, cfg):
     it = [p.name_it, _first_sentence(p.desc_it), f"{fmt_eur(p.price_eur, 'it')}" + (f", {size}" if size else ""),
           f"Scrivimi per info, codice {p.sku}."]
     en = [p.name_en, f"{fmt_eur(p.price_eur, 'en')}. Message me for info, code {p.sku}."]
-    return "\n".join(it) + "\n\n" + "\n".join(en) + "\n"
+    return "\n".join(it) + "\n\n" + "\n".join(en + _ai_label(cfg)) + "\n"
 
 
 # ---- Video scripts -----------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class VideoScript:
     shots: list        # [(seconds, text)]
-    voiceover: str
+    voiceover: str     # exactly what the voice says (Italian: with the respellings applied)
     seconds: float     # estimated spoken length
+    words: int
+    plain: str         # the same text before respelling, used for the honest-labelling lint
 
 
 def estimate_seconds(text: str) -> float:
     return round(len(text.split()) / WORDS_PER_SECOND, 1)
 
 
-VO = {
+# Who may speak: the brand ("we") or the founder ("I"). Nobody else exists in these videos.
+_SPEAKER_BAN = [
+    re.compile(r"[\"\u201c\u201d\u00ab\u00bb]"),                                    # a quoted speaker
+    re.compile(r"\b(client[ei]|customers?|recension\w*|reviews?|testimonials?)\b", re.I),   # a customer voice
+    re.compile(r"\b(ho|abbiamo|ha)\s+(ricamat\w*|tessut\w*|cucit\w*|intrecciat\w*|dipint\w*|realizzat\w*|fatt\w*)", re.I),
+    re.compile(r"\b(i|we|he|she)\s+(embroidered|wove|stitched|painted|crafted|made|handmade|hand-made)\b", re.I),
+]
+
+
+def lint_voiceover(text: str) -> list:
+    """Return the offending fragments. The voice is the brand or the founder, never an artisan, a customer
+    or anyone else, so a voiceover with a quote, a customer or review voice, or a first-person craft claim fails."""
+    bad = []
+    for pattern in _SPEAKER_BAN:
+        bad += [m.group(0) for m in pattern.finditer(text)]
+    return bad
+
+
+_COMMON = {
     "en": {
-        "origin_material": "Made in {origin}, in {material}.",
-        "origin": "Made in {origin}.",
-        "material": "Made in {material}.",
+        "origin_material": "Made in {origin}, in {material}.", "origin": "Made in {origin}.", "material": "Made in {material}.",
         "technique": {"sozni": "Finished with sozni embroidery.", "aari": "Finished with aari embroidery.",
                       "kani": "Woven in the kani technique.", "papier-mache": "A papier-mache piece from Kashmir."},
-        "size": "It measures {size}.",
-        "care": "Care: {care}",
-        "honest": "Honestly labelled: what we write is what it is.",
+        "size": "It measures {size}.", "care": "Care: {care}",
         "certified": "GI certified, and the certificate reference is on the page.",
-        "fillers": [
-            "Photographed exactly as it is, so what you see is what arrives.",
-            "Every detail is on the page: size, composition and care.",
-            "No tricks, and no invented claims.",
-            "Ask us for extra photos or a short video before you decide.",
-            "It ships from {city}, Italy.",
-        ],
-        "price": "It costs {price}.",
-        "cta": "Message us on WhatsApp to order.",
-        "unit_by": "by",
+        "fillers": ["Photographed exactly as it is, so what you see is what arrives.",
+                    "Every detail is on the page: size, composition and care.",
+                    "No tricks, and no invented claims."],
+        "ship": "It ships from {city}, Italy.",
+        "price": "It costs {price}.", "unit_by": "by", "cm": "centimetres",
         "price_text": lambda v: f"{int(v)} euros" if v == int(v) else f"{v} euros",
+        "brand": {"intro": "", "sign": "Zoon e Luna.", "honest": "We label honestly: what we write is what it is.",
+                  "ask": "Ask us for extra photos or a short video before you decide.", "cta": "Message us on WhatsApp to order."},
+        "founder": {"intro": "I am {name}, from Zoon e Luna.", "sign": "", "honest": "I label honestly: what I write is what it is.",
+                    "ask": "Ask me for extra photos or a short video before you decide.", "cta": "Message me on WhatsApp to order."},
     },
     "it": {
-        "origin_material": "Fatto in {origin}, in {material}.",
-        "origin": "Fatto in {origin}.",
-        "material": "Realizzato in {material}.",
+        "origin_material": "Fatto in {origin}, in {material}.", "origin": "Fatto in {origin}.", "material": "Realizzato in {material}.",
         "technique": {"sozni": "Rifinito con ricamo sozni.", "aari": "Rifinito con ricamo aari.",
                       "kani": "Tessuto con la tecnica kani.", "papier-mache": "Un pezzo in papier-mâché del Kashmir."},
-        "size": "Misura {size}.",
-        "care": "Cura: {care}",
-        "honest": "Etichettato onestamente: quello che scriviamo è quello che è.",
+        "size": "Misura {size}.", "care": "Cura: {care}",
         "certified": "Certificato GI, con il riferimento del certificato sulla pagina.",
-        "fillers": [
-            "Fotografato esattamente com'è, quindi quello che vedi è quello che arriva.",
-            "Ogni dettaglio è sulla pagina: misure, composizione e cura.",
-            "Nessun trucco e nessuna promessa inventata.",
-            "Chiedici altre foto o un breve video prima di decidere.",
-            "Parte da {city}, in Italia.",
-        ],
-        "price": "Costa {price}.",
-        "cta": "Scrivici su WhatsApp per ordinare.",
-        "unit_by": "per",
+        "fillers": ["Fotografato esattamente com\u2019è, quindi quello che vedi è quello che arriva.",
+                    "Ogni dettaglio è sulla pagina: misure, composizione e cura.",
+                    "Nessun trucco e nessuna promessa inventata."],
+        "ship": "Parte da {city}, in Italia.",
+        "price": "Costa {price}.", "unit_by": "per", "cm": "centimetri",
         "price_text": lambda v: f"{int(v)} euro" if v == int(v) else f"{v} euro",
+        "brand": {"intro": "", "sign": "Zoon e Luna.", "honest": "Etichettiamo con onestà: quello che scriviamo è quello che è.",
+                  "ask": "Chiedici altre foto o un breve video prima di decidere.", "cta": "Scrivici su WhatsApp per ordinare."},
+        "founder": {"intro": "Sono {name}, di Zoon e Luna.", "sign": "", "honest": "Etichetto con onestà: quello che scrivo è quello che è.",
+                    "ask": "Chiedimi altre foto o un breve video prima di decidere.", "cta": "Scrivimi su WhatsApp per ordinare."},
     },
 }
 MIN_WORDS = int(VIDEO_MIN_S * WORDS_PER_SECOND) + 4    # 54 words, about 21.6 s: clear margin above 20 s
@@ -357,11 +374,14 @@ MAX_WORDS = int(VIDEO_MAX_S * WORDS_PER_SECOND) - 4    # 71 words, about 28.4 s:
 
 
 def _voiceover(p: Product, lang: str, cfg: dict) -> str:
-    v = VO[lang]
+    v = _COMMON[lang]
+    who = v[cfg["video"]["voice"]]
     name = _clean_for_speech(p.name(lang))
     material = _clean_for_speech(_tr(p.material, cfg, lang))
     origin = p.origin_region
-    size = _clean_for_speech(p.dimensions_cm.replace("x", f" {v['unit_by']} ")) + (" centimetres" if lang == "en" else " centimetri") if p.dimensions_cm else ""
+    size = ""
+    if p.dimensions_cm:
+        size = _clean_for_speech(p.dimensions_cm.replace("x", f" {v['unit_by']} ")) + f" {v['cm']}"
     care = _clean_for_speech(_first_sentence(p.care(lang)))
     care = care[:1].lower() + care[1:]
     price = v["price"].format(price=v["price_text"](p.price_eur)) if p.price_eur is not None else ""
@@ -373,29 +393,32 @@ def _voiceover(p: Product, lang: str, cfg: dict) -> str:
         om = v["material"].format(material=material) if material else ""
 
     slots = {  # narrative order -> sentence ('' when the field is empty)
+        "intro": who["intro"].format(name=cfg["video"]["founder_name"]),
         "name": f"{name}.",
         "om": om,
         "technique": v["technique"].get(p.technique, ""),
         "size": v["size"].format(size=size) if size else "",
         "care": v["care"].format(care=care) if care and len(care.split()) <= 14 else "",
-        "honest": v["certified"] if p.gi_certified else v["honest"],
+        "honest": v["certified"] if p.gi_certified else who["honest"],
         "f0": v["fillers"][0], "f1": v["fillers"][1], "f2": v["fillers"][2],
-        "f3": v["fillers"][3], "f4": v["fillers"][4].format(city=_city(cfg, lang)),
+        "f3": who["ask"], "f4": v["ship"].format(city=_city(cfg, lang)),
         "price": price,
-        "cta": v["cta"],
+        "cta": who["cta"],
+        "sign": who["sign"],
     }
-    narrative = list(slots)
-    chosen = {"name", "price", "cta"}
+    bad = lint_voiceover(" ".join(slots.values()))   # every candidate sentence, chosen or not
+    if bad:
+        raise ChannelError(f"{p.sku} voiceover ({lang}) must speak only as the brand or the founder: {bad[0]!r}")
+    chosen = {"intro", "name", "price", "cta", "sign"}
     words = sum(len(slots[k].split()) for k in chosen)
-    priority = ["om", "technique", "size", "honest", "care", "f0", "f1", "f2", "f3", "f4"]
-    for key in priority:
+    for key in ["om", "technique", "size", "honest", "care", "f0", "f1", "f2", "f3", "f4"]:
         if words >= MIN_WORDS:
             break
         n = len(slots[key].split())
         if slots[key] and words + n <= MAX_WORDS:
             chosen.add(key)
             words += n
-    return " ".join(slots[k] for k in narrative if k in chosen and slots[k])
+    return " ".join(slots[k] for k in slots if k in chosen and slots[k])
 
 
 SHOTS = {
@@ -414,12 +437,15 @@ SHOTS = {
             (5, "Hands turn the piece to show every side, then the underside."),
             (6, "Label or tag in frame, then end card: price {price}, 'Order on WhatsApp', code {sku}."),
         ],
-        "detail_tech": "the {tech} detail",
-        "detail_plain": "the weave and the edge of the piece",
-        "size": " ({size})",
+        "detail_tech": "the {tech} detail", "detail_plain": "the weave and the edge of the piece", "size": " ({size})",
+        "words": "WORDS: {w}, ESTIMATED DURATION: {s} s (target 20 to 30 s)",
         "head": "VIDEO SCRIPT (EN)", "length": "Target length: {s} s, vertical 9:16 (Reels, Stories, WhatsApp Status).",
+        "voice_brand": "Voice: brand. Zoon e Luna speaks in the first person plural. Never an artisan, a customer or any other person.",
+        "voice_founder": "Voice: founder. {name} speaks in the first person. Never an artisan, a customer or any other person.",
+        "model": "ElevenLabs voice and model for English: not decided yet (see README). Italian respellings are not applied here.",
+        "label": "Caption: end it with \"{label}\" and switch on Instagram's AI label when you post.",
         "shots": "SHOT LIST", "vo": "VOICEOVER (ElevenLabs text-to-speech, {w} words, about {s} s)",
-        "note": "Paste only the VOICEOVER text into ElevenLabs. Keep the voice calm and warm. Check the generated audio runs 20 to 30 seconds.",
+        "note": "Paste only the VOICEOVER text into the text-to-speech tool. Check the generated audio runs 20 to 30 seconds.",
     },
     "it": {
         "textile": [
@@ -436,17 +462,21 @@ SHOTS = {
             (5, "Le mani girano il pezzo per mostrare ogni lato, poi la base."),
             (6, "Etichetta in primo piano, poi schermata finale: prezzo {price}, 'Ordina su WhatsApp', codice {sku}."),
         ],
-        "detail_tech": "del dettaglio di lavorazione ({tech})",
-        "detail_plain": "della trama e del bordo del pezzo",
-        "size": " ({size})",
+        "detail_tech": "del dettaglio di lavorazione ({tech})", "detail_plain": "della trama e del bordo del pezzo", "size": " ({size})",
+        "words": "PAROLE: {w}, DURATA STIMATA: {s} s (obiettivo da 20 a 30 s)",
         "head": "COPIONE VIDEO (IT)", "length": "Durata obiettivo: {s} s, verticale 9:16 (Reel, Storie, Stato di WhatsApp).",
+        "voice_brand": "Voce: brand. Parla Zoon e Luna in prima persona plurale. Mai un artigiano, un cliente o un\u2019altra persona.",
+        "voice_founder": "Voce: fondatore. Parla {name} in prima persona. Mai un artigiano, un cliente o un\u2019altra persona.",
+        "model": "Modello ElevenLabs consigliato: eleven_multilingual_v2 (provare anche eleven_v3). Dizionario di pronuncia: pronunciation_it.pls.",
+        "pron": "Pronuncia: il testo della voce usa le grafie di catalogue/pronunciation.csv.",
+        "label": "Didascalia: chiudila con \"{label}\" e attiva l\u2019etichetta AI di Instagram quando pubblichi.",
         "shots": "ELENCO INQUADRATURE", "vo": "VOCE FUORI CAMPO (ElevenLabs text-to-speech, {w} parole, circa {s} s)",
-        "note": "Incolla in ElevenLabs solo il testo della VOCE FUORI CAMPO. Voce calma e calda. Controlla che l'audio generato duri da 20 a 30 secondi.",
+        "note": "Incolla in ElevenLabs solo il testo della VOCE FUORI CAMPO. Controlla che l\u2019audio generato duri da 20 a 30 secondi.",
     },
 }
 
 
-def video_script(p: Product, lang: str, cfg: dict) -> VideoScript:
+def video_script(p: Product, lang: str, cfg: dict, respellings=()) -> VideoScript:
     c = SHOTS[lang]
     tech = _technique(p, lang)
     detail = c["detail_tech"].format(tech=tech.lower()) if tech and p.technique != "plain" else c["detail_plain"]
@@ -454,28 +484,34 @@ def video_script(p: Product, lang: str, cfg: dict) -> VideoScript:
     price = fmt_eur(p.price_eur, lang)
     template = c["object"] if _is_object(p) else c["textile"]
     shots = [(sec, text.format(detail=detail, size=size, price=price, sku=p.sku)) for sec, text in template]
-    vo = _voiceover(p, lang, cfg)
-    return VideoScript(shots, vo, estimate_seconds(vo))
+    plain = _voiceover(p, lang, cfg)
+    spoken = apply_respellings(plain, respellings) if lang == "it" else plain
+    return VideoScript(shots, spoken, estimate_seconds(spoken), len(spoken.split()), plain)
 
 
-def _video_file(p, cfg, lang):
+def _video_file(p, cfg, lang, respellings):
     c = SHOTS[lang]
-    s = video_script(p, lang, cfg)
+    s = video_script(p, lang, cfg, respellings)
     total = sum(sec for sec, _ in s.shots)
     rows, start = [], 0
     for i, (sec, text) in enumerate(s.shots, start=1):
         rows.append(f"{i}. {start:02d}-{start + sec:02d} s | {text}")
         start += sec
-    words = len(s.voiceover.split())
+    voice = c["voice_founder" if cfg["video"]["voice"] == "founder" else "voice_brand"].format(name=cfg["video"]["founder_name"])
+    top = [c["words"].format(w=s.words, s=s.seconds), f"{c['head']} - {_clean_for_speech(p.name(lang))}", voice, c["model"]]
+    if "pron" in c:
+        top.append(c["pron"])
+    if cfg["video"]["ai_voice"]:
+        top.append(c["label"].format(label=AI_LABEL))
     return (
-        f"{c['head']} - {_clean_for_speech(p.name(lang))}\n{c['length'].format(s=total)}\n\n"
+        "\n".join(top) + f"\n{c['length'].format(s=total)}\n\n"
         f"{c['shots']}\n" + "\n".join(rows) + "\n\n"
-        f"{c['vo'].format(w=words, s=s.seconds)}\n{s.voiceover}\n\n{c['note']}\n"
+        f"{c['vo'].format(w=s.words, s=s.seconds)}\n{s.voiceover}\n\n{c['note']}\n"
     )
 
 
 # ---- public API --------------------------------------------------------------------------------------------
-def render_channels(p: Product, cfg: dict) -> dict:
+def render_channels(p: Product, cfg: dict, respellings=()) -> dict:
     """All channel files for one product, as {filename: text}. Raises ChannelError on a lint failure."""
     out = {
         "etsy.txt": _etsy_file(p, cfg),
@@ -483,11 +519,14 @@ def render_channels(p: Product, cfg: dict) -> dict:
         "subito.txt": _subito_file(p, cfg),
         "instagram_it.txt": _instagram_file(p, cfg, "it"),
         "instagram_en.txt": _instagram_file(p, cfg, "en"),
-        "video_script_it.txt": _video_file(p, cfg, "it"),
-        "video_script_en.txt": _video_file(p, cfg, "en"),
+        "video_script_it.txt": _video_file(p, cfg, "it", respellings),
+        "video_script_en.txt": _video_file(p, cfg, "en", respellings),
         "whatsapp_status.txt": _whatsapp_file(p, cfg),
     }
-    for name, text in out.items():
+    checked = dict(out)
+    for lang in ("it", "en"):   # the spoken text is judged before respelling, so a respelled word cannot hide a pashmina claim
+        checked[f"voiceover_{lang}"] = video_script(p, lang, cfg, respellings).plain
+    for name, text in checked.items():
         bad = lint_text(text, p.gi_certified, p.composition_pct)
         if bad:
             raise ChannelError(
@@ -497,9 +536,9 @@ def render_channels(p: Product, cfg: dict) -> dict:
     return out
 
 
-def write_channels(products, cfg: dict, out_dir, include_draft: bool = False) -> list:
+def write_channels(products, cfg: dict, out_dir, include_draft: bool = False, respellings=()) -> list:
     wanted = [p for p in products if p.status == "live" or (include_draft and p.status == "draft")]
-    rendered = {p.sku: render_channels(p, cfg) for p in wanted}   # render and lint everything before writing anything
+    rendered = {p.sku: render_channels(p, cfg, respellings) for p in wanted}   # render and lint everything before writing anything
     written = []
     for sku, files in rendered.items():
         folder = Path(out_dir) / sku
@@ -508,4 +547,8 @@ def write_channels(products, cfg: dict, out_dir, include_draft: bool = False) ->
             path = folder / name
             path.write_text(text, encoding="utf-8")
             written.append(path)
+    if respellings and rendered:
+        pls = Path(out_dir) / "pronunciation_it.pls"
+        write_pls(respellings, pls)
+        written.append(pls)
     return written

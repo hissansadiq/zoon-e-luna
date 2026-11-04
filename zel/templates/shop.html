@@ -11,11 +11,11 @@
   <div class="wrap">
   {% if items %}
     <div class="filters" data-filters hidden aria-label="{{ t.filter_label }}" role="group">
-      <div class="filter-group" data-filter="tier">
-        <span class="filter-label" id="ft">{{ t.filter_tier }}</span>
-        <div class="chips" role="group" aria-labelledby="ft">
+      <div class="filter-group" data-filter="band">
+        <span class="filter-label" id="fp">{{ t.filter_price }}</span>
+        <div class="chips" role="group" aria-labelledby="fp">
           <button type="button" class="chip" data-value="" aria-pressed="true">{{ t.filter_all }}</button>
-          {% for key, label in tiers %}<button type="button" class="chip" data-value="{{ key }}" aria-pressed="false">{{ label }}</button>{% endfor %}
+          {% for key, label in bands %}<button type="button" class="chip" data-value="{{ key }}" aria-pressed="false">{{ label }}</button>{% endfor %}
         </div>
       </div>
       <div class="filter-group" data-filter="category">
@@ -25,6 +25,13 @@
           {% for key, label in categories %}<button type="button" class="chip" data-value="{{ key }}" aria-pressed="false">{{ label }}</button>{% endfor %}
         </div>
       </div>
+      {% if has_gi %}<div class="filter-group" data-filter="gi">
+        <span class="filter-label" id="fg">{{ t.filter_gi }}</span>
+        <div class="chips" role="group" aria-labelledby="fg">
+          <button type="button" class="chip" data-value="" aria-pressed="true">{{ t.filter_all }}</button>
+          <button type="button" class="chip" data-value="true" aria-pressed="false">{{ t.gi_badge }}</button>
+        </div>
+      </div>{% endif %}
     </div>
     <p class="count" aria-live="polite"><span data-count>{{ items|length }}</span> {{ t.shop_count }}</p>
     <ul class="grid" data-grid>

@@ -228,7 +228,7 @@ def test_write_channels_writes_nothing_if_any_product_fails(cfg, tmp_path):
 def test_cli_channels_for_the_real_sample_catalogue(tmp_path):
     out = tmp_path / "channels"
     assert build_cli.main(["--channels", "--include-draft", "--out", str(out)]) == 0
-    skus = sorted(p.name for p in out.iterdir())
+    skus = sorted(p.name for p in out.iterdir() if p.is_dir())
     assert skus == [p.sku for p in load_products(ROOT / "catalogue" / "products.csv")]
     for sku in skus:
         assert sorted(f.name for f in (out / sku).iterdir()) == sorted(FILES)

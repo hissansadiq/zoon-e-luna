@@ -13,7 +13,6 @@
       {% endfor %}
     </div>
     <div class="info">
-      <p class="card-tier">{{ v.tier_label }}{% if v.category_label %} <span aria-hidden="true">&middot;</span> {{ v.category_label }}{% endif %}</p>
       <h1>{{ v.name }}</h1>
       {% if v.is_draft %}<p><span class="flag flag-sample inline">{{ t.sample_flag }}</span></p>{% endif %}
       {% if v.p.gi_certified %}<p class="gi-badge">{{ t.gi_badge }}</p>{% endif %}

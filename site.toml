@@ -49,3 +49,14 @@ en = "Papier-mâché"
 "fine wool" = "lana fine"
 "papier-mache" = "papier-mâché"
 "pashmina blend with wool" = "misto pashmina e lana"
+
+[shop]
+# Customers see price bands, never the internal tier. Two edges make three bands: up to 50, 50 to 100, over 100.
+band_edges = [50, 100]
+
+[video]
+# Who speaks in the video voiceovers. "brand" (Zoon e Luna, we) or "founder" (Hissan, I). Never anyone else.
+voice = "brand"
+founder_name = "Hissan"
+# Captions that go with an AI-voiced video end with "Voce generata con AI / AI-generated voice".
+ai_voice = true

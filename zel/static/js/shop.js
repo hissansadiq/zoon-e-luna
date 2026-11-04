@@ -4,15 +4,16 @@
   var grid = document.querySelector('[data-grid]');
   if (!box || !grid) return;
   var cards = [].slice.call(grid.children);
-  var state = { tier: '', category: '' };
+  var state = {};
   var countEl = document.querySelector('[data-count]');
   var emptyEl = document.querySelector('[data-empty]');
 
   function apply() {
     var shown = 0;
     cards.forEach(function (card) {
-      var ok = (!state.tier || card.dataset.tier === state.tier) &&
-               (!state.category || card.dataset.category === state.category);
+      var ok = Object.keys(state).every(function (key) {
+        return !state[key] || card.dataset[key] === state[key];
+      });
       card.hidden = !ok;
       if (ok) shown++;
     });

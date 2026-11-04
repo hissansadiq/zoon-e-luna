@@ -20,6 +20,8 @@ DEFAULTS = {
     "analytics": {"provider": "none", "goatcounter_code": "", "cloudflare_token": ""},
     "categories": {},
     "terms": {},
+    "shop": {"band_edges": [50, 100]},
+    "video": {"voice": "brand", "founder_name": "Hissan", "ai_voice": True},
 }
 
 
@@ -57,6 +59,11 @@ def load_config(path, base_url: str | None = None) -> dict:
         raise ConfigError("analytics.provider=goatcounter needs goatcounter_code")
     if a["provider"] == "cloudflare" and not a["cloudflare_token"]:
         raise ConfigError("analytics.provider=cloudflare needs cloudflare_token")
+    edges = cfg["shop"]["band_edges"]
+    if not (isinstance(edges, list) and len(edges) == 2 and 0 < edges[0] < edges[1]):
+        raise ConfigError("shop.band_edges must be two rising numbers, e.g. [50, 100]")
+    if cfg["video"]["voice"] not in ("brand", "founder"):
+        raise ConfigError("video.voice must be 'brand' or 'founder' (never an artisan, customer or invented person)")
     cfg["whatsapp"]["number"] = "".join(ch for ch in str(cfg["whatsapp"]["number"]) if ch.isdigit())
     return cfg
 

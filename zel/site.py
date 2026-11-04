@@ -16,7 +16,7 @@ from .i18n import LANGS, PAGE_META, PAGES, STRINGS, TECHNIQUE_KEYS, route, trans
 from .images import NIGHT_BOTTOM, NIGHT_TOP, _gradient, draw_crescent, make_default_og, process_photo
 
 PKG = Path(__file__).resolve().parent
-TIER_ORDER = ("entry", "core", "halo")
+BAND_ORDER = ("low", "mid", "high")
 NAV_KEYS = ("shop", "story", "guide", "shipping", "contact")
 CONTENT_PAGES = ("story", "guide", "shipping", "privacy", "contact", "legal")
 PLACEHOLDER = "[TO BE FILLED]"
@@ -84,6 +84,16 @@ class SiteBuilder:
         number = self.cfg["whatsapp"]["number"]
         base = f"https://wa.me/{number}" if number else "https://wa.me/"
         return f"{base}?text={quote(text, safe='')}"
+
+    def band(self, p: Product) -> str:
+        """Price band shown to customers. The internal tier (entry, core, halo) is never published."""
+        lo, hi = self.cfg["shop"]["band_edges"]
+        price = p.price_eur or 0
+        return "low" if price <= lo else "mid" if price <= hi else "high"
+
+    def band_label(self, key: str, lang: str) -> str:
+        lo, hi = self.cfg["shop"]["band_edges"]
+        return STRINGS[lang][f"band_{key}"].format(b1=fmt_eur(Decimal(lo), lang), b2=fmt_eur(Decimal(hi), lang))
 
     def category_label(self, key: str, lang: str) -> str:
         entry = self.cfg["categories"].get(key, {})
@@ -159,6 +169,7 @@ class SiteBuilder:
                 specs.append((t[key], value))
 
         terms = self.cfg["terms"]
+        add("filter_cat", self.category_label(p.category, lang) if p.category else "")
         add("spec_material", translate_terms(p.material, terms, lang))
         add("spec_composition", translate_terms(p.composition_pct, terms, lang))
         tech_key = TECHNIQUE_KEYS.get(p.technique)
@@ -175,7 +186,7 @@ class SiteBuilder:
             "url": route("product", lang, p.slug), "images": images, "cover": images[0],
             "price": price,
             "inr": fmt_inr(p.price_inr) if p.price_inr else "",
-            "tier_label": t.get(f"tier_{p.tier}", ""),
+            "band": self.band(p), "gi": p.gi_certified,
             "category_label": self.category_label(p.category, lang) if p.category else "",
             "specs": specs,
             "is_sold_out": sold_out, "is_draft": p.status == "draft",
@@ -268,10 +279,11 @@ class SiteBuilder:
         t = STRINGS[lang]
         path, alt = route("shop", lang), route("shop", other)
         title, desc = self._title(lang, "shop")
-        tiers = [(k, t[f"tier_{k}"]) for k in TIER_ORDER if any(v["p"].tier == k for v in views)]
+        bands = [(k, self.band_label(k, lang)) for k in BAND_ORDER if any(v["band"] == k for v in views)]
+        has_gi = any(v["gi"] for v in views)
         cats = sorted({v["p"].category for v in views if v["p"].category})
         ctx = self._base_ctx(lang, "shop", path, alt, title, desc, home_path=route("home", lang),
-                             page_heading=PAGE_META["shop"][lang][0], items=views, tiers=tiers,
+                             page_heading=PAGE_META["shop"][lang][0], items=views, bands=bands, has_gi=has_gi,
                              categories=[(c, self.category_label(c, lang)) for c in cats])
         self._write(path, self._render("shop.html", ctx))
 

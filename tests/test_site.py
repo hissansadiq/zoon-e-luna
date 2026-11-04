@@ -282,16 +282,69 @@ def test_privacy_page_mentions_analytics_state(tmp_path, live_and_sample, photos
 # ---- shop ----------------------------------------------------------------------
 def test_shop_cards_carry_filter_data(tmp_path, photos_dir):
     prods = [
-        make_product(sku="ZL-1", tier="entry", category="muffler"),
-        make_product(sku="ZL-2", tier="core", category="stole"),
-        make_product(sku="ZL-3", tier="halo", category="stole", gi_certified="true", gi_cert_ref="R1"),
+        make_product(sku="ZL-1", category="muffler", price_eur="29", landed_cost_eur="11"),
+        make_product(sku="ZL-2", category="stole", price_eur="55", landed_cost_eur="22"),
+        make_product(sku="ZL-3", tier="halo", category="stole", price_eur="189", landed_cost_eur="75",
+                     gi_certified="true", gi_cert_ref="R1"),
     ]
     out = build(tmp_path, prods, photos_dir)
     html = read(out, "/negozio/")
-    for tier, cat in (("entry", "muffler"), ("core", "stole"), ("halo", "stole")):
-        assert f'data-tier="{tier}" data-category="{cat}"' in html
-    assert 'data-filter="tier"' in html and 'data-filter="category"' in html
+    for band, cat, gi in (("low", "muffler", "false"), ("mid", "stole", "false"), ("high", "stole", "true")):
+        assert f'data-band="{band}" data-category="{cat}" data-gi="{gi}"' in html
+    for group in ("band", "category", "gi"):
+        assert f'data-filter="{group}"' in html
+    text = page(out, "/negozio/").main_text
+    assert "Fino a €50" in text and "Da €50 a €100" in text and "Oltre €100" in text
+    assert "Pashmina certificata GI" in text
     assert "shop.js" in html
+
+
+def test_tier_names_are_never_customer_visible(tmp_path, photos_dir):
+    prods = [make_product(sku="ZL-1", tier="entry", price_eur="29", landed_cost_eur="11"),
+             make_product(sku="ZL-2", tier="core"),
+             make_product(sku="ZL-3", tier="halo", price_eur="189", landed_cost_eur="75", gi_certified="true", gi_cert_ref="R1")]
+    out = build(tmp_path, prods, photos_dir)
+    for f in out.rglob("*.html"):
+        html = f.read_text(encoding="utf-8")
+        assert not re.search(r"\b(entry|core|halo|essentials|essenziali)\b", html, re.IGNORECASE), f
+        assert "data-tier" not in html and "tier" not in Page(html).text.lower()
+
+
+def test_gi_badge_is_visible_on_cards_and_product_pages_only_for_certified(tmp_path, photos_dir):
+    gi = make_product(sku="ZL-GI", tier="halo", price_eur="189", landed_cost_eur="75", gi_certified="true", gi_cert_ref="R1",
+                      name_en="Pashmina stole", name_it="Stola pashmina", material="pashmina", composition_pct="100% pashmina")
+    plain = make_product(sku="ZL-PL")
+    out = build(tmp_path, [gi, plain], photos_dir)
+    for shop, product_en in (("/negozio/", False), ("/en/shop/", True), ("/", False)):
+        html = read(out, shop)
+        card = html[html.index('data-gi="true"'):]
+        card = card[: card.index("</li>")]
+        assert ("GI-certified pashmina" if product_en else "Pashmina certificata GI") in card
+        plain_card = html[html.index('data-gi="false"'):]
+        plain_card = plain_card[: plain_card.index("</li>")]
+        assert "pashmina" not in plain_card.lower()
+    assert "Pashmina certificata GI" in page(out, "/prodotto/zl-gi/").main_text
+    assert "GI-certified pashmina" in page(out, "/en/product/zl-gi/").main_text
+
+
+def test_no_star_rating_or_review_ui_anywhere(tmp_path, live_and_sample, photos_dir):
+    out = build(tmp_path, live_and_sample, photos_dir)
+    for f in out.rglob("*"):
+        if f.suffix in (".html", ".css", ".js", ".xml"):
+            body = f.read_text(encoding="utf-8")
+            assert "\u2605" not in body and "\u2606" not in body, f
+            assert not re.search(r"aggregateRating|\"review\"|class=\"[^\"]*(star|rating|review)", body), f
+            assert not re.search(r"\.(star|rating|review)\b", body) or f.suffix == ".html", f
+
+
+def test_hero_promise_is_one_short_sentence_with_kashmiri_and_honest_labels(tmp_path, live_and_sample, photos_dir):
+    out = build(tmp_path, live_and_sample, photos_dir)
+    for path, words in (("/", ("kashmiri", "onestamente")), ("/en/", ("kashmiri", "honestly"))):
+        pg = page(out, path)
+        lead = re.search(r'<p class="lead">(.*?)</p>', pg.html, re.S).group(1).strip()
+        assert len(lead.split()) <= 12 and lead.count(".") == 1 and lead.endswith(".")
+        assert all(w in lead.lower() for w in words)
+        assert "pashmina" not in lead.lower()
 
 
 def test_empty_shop_shows_coming_soon(tmp_path, photos_dir):
