@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page_title }}</title>
+<meta name="description" content="{{ page_desc }}">
+{% if noindex %}<meta name="robots" content="noindex, nofollow">
+{% endif %}
+<meta name="theme-color" content="#151a3a">
+{% if canonical %}<link rel="canonical" href="{{ canonical }}">
+{% for hl, href in alternates %}<link rel="alternate" hreflang="{{ hl }}" href="{{ href }}">
+{% endfor %}
+{% endif %}
+<link rel="icon" href="{{ u('/favicon.svg') }}" type="image/svg+xml">
+<meta property="og:site_name" content="{{ cfg.business.name }}">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ page_desc }}">
+<meta property="og:type" content="{{ og_type }}">
+<meta property="og:locale" content="{{ 'it_IT' if lang == 'it' else 'en_GB' }}">
+<meta property="og:locale:alternate" content="{{ 'en_GB' if lang == 'it' else 'it_IT' }}">
+{% if canonical %}<meta property="og:url" content="{{ canonical }}">
+{% endif %}
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ og_image_alt }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="{{ u('/static/css/site.css') }}">
+{% for ld in json_ld %}<script type="application/ld+json">{{ ld | safe }}</script>
+{% endfor %}
+{% if cfg.analytics.provider == 'goatcounter' %}<script data-goatcounter="https://{{ cfg.analytics.goatcounter_code }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+{% elif cfg.analytics.provider == 'cloudflare' %}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ cfg.analytics.cloudflare_token }}"}'></script>
+{% endif %}
+</head>
+<body class="{{ body_class }}">
+<a class="skip" href="#main">{{ t.skip }}</a>
+{% if preview %}<div class="preview-banner" role="note">{{ t.preview_banner }}</div>{% endif %}
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="{{ u(home_path) }}">
+      <svg class="moon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><path d="M21.5 3.2a13.2 13.2 0 1 0 7.3 22.6A11 11 0 0 1 21.5 3.2z"/></svg>
+      <span class="brand-name">Zoon <em>e</em> Luna</span>
+    </a>
+    <a class="lang-switch" data-lang-switch="{{ other_lang }}" hreflang="{{ other_lang }}" lang="{{ other_lang }}" href="{{ u(alt_path) }}" aria-label="{{ t.lang_aria }}">{{ t.lang_text }}</a>
+    <nav class="nav" aria-label="{{ t.nav_label }}">
+      <ul>
+      {% for key, label, path in nav %}
+        <li><a href="{{ u(path) }}"{% if key == page_key %} aria-current="page"{% endif %}>{{ label }}</a></li>
+      {% endfor %}
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+{% macro fill(value) %}{% if '[TO BE FILLED]' in value %}<mark class="placeholder">{{ value }}</mark>{% else %}{{ value }}{% endif %}{% endmacro %}
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-brand"><svg class="moon" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><path d="M21.5 3.2a13.2 13.2 0 1 0 7.3 22.6A11 11 0 0 1 21.5 3.2z"/></svg> {{ cfg.business.name }}</p>
+      <p class="footer-tag">{{ t.tagline }}</p>
+    </div>
+    <div>
+      <h2 class="footer-h">{{ t.foot_pages }}</h2>
+      <ul class="footer-list">
+        {% for key, label, path in nav %}<li><a href="{{ u(path) }}">{{ label }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h2 class="footer-h">{{ t.foot_legal }}</h2>
+      <ul class="footer-list">
+        <li><a href="{{ u(privacy_path) }}">{{ t.foot_privacy }}</a></li>
+        <li><a href="{{ u(legal_path) }}">{{ t.foot_legal_notice }}</a></li>
+      </ul>
+      <p class="footer-legal">
+        {{ cfg.business.name }}<br>
+        {{ t.foot_vat }}: {{ fill(cfg.business.vat_number) }}<br>
+        {{ t.foot_address }}: {{ fill(cfg.business.address) }}<br>
+        {{ t.foot_email }}: {{ fill(cfg.business.email) }}
+      </p>
+    </div>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

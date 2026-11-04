@@ -1,0 +1,68 @@
+"""Take Home / Shop / Product screenshots at iPhone and desktop size, in Italian and English.
+
+Usage:  python tools/screenshots.py
+Builds the PREVIEW site (drafts included) into out/preview, serves it locally, saves PNGs in docs/screenshots/.
+Needs: pip install -r requirements-dev.txt  (Playwright and a Chromium browser)
+"""
+import functools
+import http.server
+import os
+import sys
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import build  # noqa: E402
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+PORT = 8765
+BASE = f"http://localhost:{PORT}"
+OUT = ROOT / "docs" / "screenshots"
+PRODUCT_SLUG = os.environ.get("ZEL_SHOT_SKU", "zl-sample-003").lower()
+PAGES = {
+    "home": {"it": "/", "en": "/en/"},
+    "shop": {"it": "/negozio/", "en": "/en/shop/"},
+    "product": {"it": f"/prodotto/{PRODUCT_SLUG}/", "en": f"/en/product/{PRODUCT_SLUG}/"},
+}
+
+
+def serve(directory):
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
+    handler.log_message = lambda *a, **k: None
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def main():
+    code = build.main(["--preview", "--base-url", BASE])
+    if code:
+        return code
+    OUT.mkdir(parents=True, exist_ok=True)
+    httpd = serve(ROOT / "out" / "preview")
+    exe = os.environ.get("CHROMIUM_PATH")  # optional; Playwright finds its own browser otherwise
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=exe) if exe else pw.chromium.launch()
+        devices = {
+            "iphone": dict(pw.devices["iPhone 14"]),
+            "desktop": {"viewport": {"width": 1440, "height": 900}, "device_scale_factor": 2},
+        }
+        for device, options in devices.items():
+            ctx = browser.new_context(**options)
+            page = ctx.new_page()
+            for name, langs in PAGES.items():
+                for lang, path in langs.items():
+                    page.goto(BASE + path, wait_until="networkidle")
+                    file = OUT / f"{name}-{lang}-{device}.png"
+                    page.screenshot(path=str(file), full_page=True)
+                    print("saved", file.relative_to(ROOT))
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

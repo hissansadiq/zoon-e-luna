@@ -1,0 +1,20 @@
+{% macro picture(img, sizes, eager=False, cls='') -%}
+<img class="{{ cls }}" src="{{ img.src }}" srcset="{{ img.srcset }}" sizes="{{ sizes }}" width="{{ img.w }}" height="{{ img.h }}" alt="{{ img.alt }}"{% if eager %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
+{%- endmacro %}
+
+{% macro card(v, eager=False) -%}
+<li class="card" data-tier="{{ v.p.tier }}" data-category="{{ v.p.category }}">
+  <a class="card-link" href="{{ u(v.url) }}">
+    <span class="card-media">
+      {{ picture(v.cover, '(min-width: 56rem) 24vw, 46vw', eager) }}
+      {% if v.is_draft %}<span class="flag flag-sample">{{ t.sample_flag }}</span>{% endif %}
+      {% if v.is_sold_out %}<span class="flag flag-out">{{ t.sold_out }}</span>{% endif %}
+    </span>
+    <span class="card-body">
+      <span class="card-tier">{{ v.tier_label }}</span>
+      <span class="card-name">{{ v.name }}</span>
+      <span class="card-price">{{ v.price }}</span>
+    </span>
+  </a>
+</li>
+{%- endmacro %}

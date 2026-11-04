@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import picture with context %}
+{% block content %}
+{% set v = product %}
+<div class="wrap product">
+  <nav class="crumbs" aria-label="{{ t.breadcrumb }}">
+    <a href="{{ u(shop_path) }}">{{ t.nav_shop }}</a> <span aria-hidden="true">/</span> <span>{{ v.name }}</span>
+  </nav>
+  <div class="product-grid">
+    <div class="gallery" role="group" aria-label="{{ v.name }}">
+      {% for img in v.images %}
+      <figure class="shot">{{ picture(img, '(min-width: 56rem) 46vw, 92vw', eager=loop.first) }}</figure>
+      {% endfor %}
+    </div>
+    <div class="info">
+      <p class="card-tier">{{ v.tier_label }}{% if v.category_label %} <span aria-hidden="true">&middot;</span> {{ v.category_label }}{% endif %}</p>
+      <h1>{{ v.name }}</h1>
+      {% if v.is_draft %}<p><span class="flag flag-sample inline">{{ t.sample_flag }}</span></p>{% endif %}
+      {% if v.p.gi_certified %}<p class="gi-badge">{{ t.gi_badge }}</p>{% endif %}
+      <p class="price">{{ v.price }}</p>
+      {% if v.inr %}<p class="price-inr">{{ t.inr_label }}: {{ v.inr }} <span class="muted">({{ t.inr_note }})</span></p>{% endif %}
+      <p class="desc">{{ v.desc }}</p>
+
+      <div class="order">
+      {% if v.is_sold_out %}
+        <p class="sold-out"><strong>{{ t.sold_out }}</strong>. {{ t.sold_out_text }}</p>
+        <a class="btn btn-ink" data-ask="whatsapp" href="{{ v.wa_ask_url }}" rel="noopener">{{ t.btn_wa_ask }}</a>
+      {% else %}
+        <a class="btn btn-saffron btn-block" data-order="whatsapp" href="{{ v.wa_url }}" rel="noopener">{{ t.btn_wa }}</a>
+        {% if v.stripe %}<a class="btn btn-ink btn-block" data-order="card" href="{{ v.stripe }}" rel="noopener">{{ t.btn_card }}</a>{% endif %}
+        <p class="order-note">{{ t.order_note }} <a href="{{ u(shipping_path) }}">{{ t.order_more }}</a></p>
+      {% endif %}
+      </div>
+
+      <h2 class="spec-title">{{ t.spec_title }}</h2>
+      <dl class="specs">
+        {% for label, value in v.specs %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}

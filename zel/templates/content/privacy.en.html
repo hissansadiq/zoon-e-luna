@@ -1,0 +1,23 @@
+<p class="muted">Last updated: to be completed at publication. Informational text: have it checked by a legal adviser before launch.</p>
+<h2>Data controller</h2>
+<p>{{ cfg.business.name }}, P.IVA {{ cfg.business.vat_number }}, {{ cfg.business.address }}, email {{ cfg.business.email }}.</p>
+<h2>Cookies and tracking</h2>
+<p>This site sets no cookies and uses no tracking technologies that require consent. We do not load fonts or scripts from third parties to display the pages.</p>
+{% if cfg.analytics.provider == 'goatcounter' %}
+<p>To know how many people visit the site we use GoatCounter, a statistics service that uses no cookies and builds no individual profiles. Page views are counted in aggregate.</p>
+{% elif cfg.analytics.provider == 'cloudflare' %}
+<p>To know how many people visit the site we use Cloudflare Web Analytics, a statistics service that uses no cookies and builds no individual profiles. Page views are counted in aggregate.</p>
+{% else %}
+<p>We do not use analytics tools.</p>
+{% endif %}
+<h2>What data we process and why</h2>
+<ul>
+  <li><strong>Messages and enquiries</strong> (WhatsApp, email): name, phone number or email address and the content of your message, so we can reply. Legal basis: pre-contractual requests and legitimate interest.</li>
+  <li><strong>Orders</strong>: name, delivery address, contact details and order data, to conclude the contract and ship. Legal basis: performance of the contract.</li>
+  <li><strong>Tax and accounting duties</strong>: sales documents kept for the period required by law (normally 10 years). Legal basis: legal obligation.</li>
+  <li><strong>Technical server logs</strong>: the infrastructure hosting the site (GitHub Pages) may record visitors' IP addresses for security and operation of the service.</li>
+</ul>
+<h2>Who we share it with</h2>
+<p>Couriers for delivery, the card payment provider (Stripe) when you choose to pay by card, WhatsApp (Meta) when you message us there, and accounting and tax advisers. Some of these providers may process data outside the European Economic Area, with the safeguards required by the GDPR (for example standard contractual clauses or adequacy decisions). We do not sell your data.</p>
+<h2>Your rights</h2>
+<p>You can ask for access, rectification, erasure, restriction and portability, and object to processing (articles 15-21 GDPR) by writing to {{ cfg.business.email }} or via WhatsApp. You have the right to lodge a complaint with the Italian data protection authority, the Garante per la protezione dei dati personali (garanteprivacy.it).</p>

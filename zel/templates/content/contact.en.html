@@ -1,0 +1,13 @@
+<p>For orders, questions about a piece or requests for extra photos and videos, the fastest way is WhatsApp.</p>
+<p><a class="btn btn-saffron" data-order="whatsapp-general" href="{{ wa_general_url }}" rel="noopener">{{ t.contact_wa }}</a></p>
+<ul class="plain">
+  <li>Email: {% if '[TO BE FILLED]' in cfg.business.email %}<mark class="placeholder">{{ cfg.business.email }}</mark>{% else %}<a href="mailto:{{ cfg.business.email }}">{{ cfg.business.email }}</a>{% endif %}</li>
+  {% if cfg.business.instagram_url %}<li>Instagram: <a href="{{ cfg.business.instagram_url }}" rel="noopener">{{ cfg.business.instagram_url }}</a></li>{% endif %}
+  <li>We ship from {{ cfg.site.shipping_from }}. Read <a href="{{ u(shipping_path) }}">shipping and returns</a>.</li>
+</ul>
+<h2>How an order works</h2>
+<ol>
+  <li>Pick the piece and press "Order on WhatsApp": the message already contains the code, name and price.</li>
+  <li>We confirm availability, shipping and payment in chat.</li>
+  <li>We ship and send you the delivery reference.</li>
+</ol>

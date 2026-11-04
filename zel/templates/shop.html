@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card with context %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <h1>{{ page_heading }}</h1>
+    <p class="lead-dark">{{ t.shop_intro }}</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+  {% if items %}
+    <div class="filters" data-filters hidden aria-label="{{ t.filter_label }}" role="group">
+      <div class="filter-group" data-filter="tier">
+        <span class="filter-label" id="ft">{{ t.filter_tier }}</span>
+        <div class="chips" role="group" aria-labelledby="ft">
+          <button type="button" class="chip" data-value="" aria-pressed="true">{{ t.filter_all }}</button>
+          {% for key, label in tiers %}<button type="button" class="chip" data-value="{{ key }}" aria-pressed="false">{{ label }}</button>{% endfor %}
+        </div>
+      </div>
+      <div class="filter-group" data-filter="category">
+        <span class="filter-label" id="fc">{{ t.filter_cat }}</span>
+        <div class="chips" role="group" aria-labelledby="fc">
+          <button type="button" class="chip" data-value="" aria-pressed="true">{{ t.filter_all }}</button>
+          {% for key, label in categories %}<button type="button" class="chip" data-value="{{ key }}" aria-pressed="false">{{ label }}</button>{% endfor %}
+        </div>
+      </div>
+    </div>
+    <p class="count" aria-live="polite"><span data-count>{{ items|length }}</span> {{ t.shop_count }}</p>
+    <ul class="grid" data-grid>
+      {% for v in items %}{{ card(v, eager=loop.index <= 2) }}{% endfor %}
+    </ul>
+    <p class="soon" data-empty hidden>{{ t.no_results }}</p>
+  {% else %}
+    <h2 class="section-title">{{ t.soon_title }}</h2>
+    <p class="soon">{{ t.soon_text }}</p>
+    <p><a class="btn btn-saffron" href="{{ wa_general_url }}" data-order="whatsapp-general" rel="noopener">{{ t.contact_wa }}</a></p>
+  {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}{% if items %}<script src="{{ u('/static/js/shop.js') }}" defer></script>{% endif %}{% endblock %}

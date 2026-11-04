@@ -1,0 +1,15 @@
+<h2>Titolare dell'attività</h2>
+<ul class="plain">
+  <li>Denominazione: {{ cfg.business.name }}</li>
+  <li>Ragione sociale: {{ cfg.business.legal_name }}</li>
+  <li>P.IVA: {{ cfg.business.vat_number }}</li>
+  <li>Sede: {{ cfg.business.address }} ({{ cfg.business.city }}, {{ cfg.business.country_it }})</li>
+  <li>Email: {{ cfg.business.email }}</li>
+  {% if cfg.business.pec %}<li>PEC: {{ cfg.business.pec }}</li>{% endif %}
+</ul>
+<h2>Contenuti del sito</h2>
+<p>Testi, fotografie e video presenti sul sito sono di {{ cfg.business.name }} e non possono essere riutilizzati senza permesso. Facciamo il possibile perché le informazioni sui prodotti siano corrette; se trovi un errore, scrivici.</p>
+<h2>Prezzi e ordini</h2>
+<p>I prezzi sono indicati in euro. Il sito non è un negozio con carrello: gli ordini si concludono in chat o con il link di pagamento indicato nella scheda prodotto. Le condizioni di spedizione e recesso sono nella pagina <a href="{{ u(shipping_path) }}">Spedizioni e resi</a>.</p>
+<h2>Trattamento dei dati</h2>
+<p>Consulta l'informativa nella pagina <a href="{{ u(privacy_path) }}">Privacy e cookie</a>.</p>

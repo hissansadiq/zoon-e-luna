@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card with context %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-inner">
+    <svg class="hero-moon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M21.5 3.2a13.2 13.2 0 1 0 7.3 22.6A11 11 0 0 1 21.5 3.2z"/></svg>
+    <p class="kicker">{{ t.hero_kicker }}</p>
+    <h1>{{ t.hero_title }}</h1>
+    <p class="lead">{{ t.hero_text }}</p>
+    <div class="hero-actions">
+      <a class="btn btn-saffron" href="{{ u(shop_path) }}">{{ t.cta_shop }}</a>
+      <a class="btn btn-line-light" href="{{ u(guide_path) }}">{{ t.cta_guide }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2 class="section-title">{{ t.values_title }}</h2>
+    <ul class="values">
+      <li><span class="value-n" aria-hidden="true">1</span><h3>{{ t.v1_t }}</h3><p>{{ t.v1_d }}</p></li>
+      <li><span class="value-n" aria-hidden="true">2</span><h3>{{ t.v2_t }}</h3><p>{{ t.v2_d }}</p></li>
+      <li><span class="value-n" aria-hidden="true">3</span><h3>{{ t.v3_t }}</h3><p>{{ t.v3_d }}</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section section-warm">
+  <div class="wrap">
+    <h2 class="section-title">{{ t.featured_title if featured else t.soon_title }}</h2>
+    {% if featured %}
+    <ul class="grid">
+      {% for v in featured %}{{ card(v, eager=loop.index <= 2) }}{% endfor %}
+    </ul>
+    <p class="center"><a class="btn btn-ink" href="{{ u(shop_path) }}">{{ t.see_all }}</a></p>
+    {% else %}
+    <p class="soon">{{ t.soon_text }}</p>
+    <p><a class="btn btn-saffron" href="{{ wa_general_url }}" data-order="whatsapp-general" rel="noopener">{{ t.contact_wa }}</a></p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <h2 class="section-title">{{ t.story_title }}</h2>
+      <p>{{ t.story_text }}</p>
+      <p><a class="text-link" href="{{ u(story_path) }}">{{ t.story_link }}</a></p>
+    </div>
+    <div>
+      <h2 class="section-title">{{ t.guide_title }}</h2>
+      <p>{{ t.guide_text }}</p>
+      <p><a class="text-link" href="{{ u(guide_path) }}">{{ t.guide_link }}</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

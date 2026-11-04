@@ -1,0 +1,15 @@
+<h2>Business owner</h2>
+<ul class="plain">
+  <li>Trading name: {{ cfg.business.name }}</li>
+  <li>Legal name: {{ cfg.business.legal_name }}</li>
+  <li>P.IVA (VAT number): {{ cfg.business.vat_number }}</li>
+  <li>Registered address: {{ cfg.business.address }} ({{ cfg.business.city }}, {{ cfg.business.country_en }})</li>
+  <li>Email: {{ cfg.business.email }}</li>
+  {% if cfg.business.pec %}<li>PEC: {{ cfg.business.pec }}</li>{% endif %}
+</ul>
+<h2>Site content</h2>
+<p>Texts, photographs and videos on this site belong to {{ cfg.business.name }} and may not be reused without permission. We do our best to keep product information correct; if you find a mistake, tell us.</p>
+<h2>Prices and orders</h2>
+<p>Prices are shown in euros. The site is not a shop with a cart: orders are concluded in chat or with the payment link shown on the product page. Shipping and withdrawal terms are on the <a href="{{ u(shipping_path) }}">Shipping and returns</a> page.</p>
+<h2>Data processing</h2>
+<p>See the notice on the <a href="{{ u(privacy_path) }}">Privacy and cookies</a> page.</p>
