@@ -208,7 +208,7 @@ def _it_block(p, cfg):
     tech = _technique(p, "it")
     rows = [
         ("Materiale", _material_line(p, cfg, "it")), ("Lavorazione", tech), ("Misure", _size(p)),
-        ("Peso", f"{p.weight_g} g" if p.weight_g else ""), ("Cura", p.care_it),
+        ("Peso", f"{p.weight_g} g" if p.weight_g else ""), ("Manutenzione", p.care_it),
     ]
     return [f"{label}: {value}" for label, value in rows if value]
 
@@ -219,7 +219,7 @@ def _vinted_file(p, cfg):
     body = [p.desc_it, ""] + _it_block(p, cfg)
     if ref:
         body.append(f"Certificazione GI, riferimento: {ref}")
-    body += ["Condizione: nuovo", f"Spedizione da {_city(cfg, 'it')}.", f"Prezzo: {price}", f"Codice: {p.sku}"]
+    body += ["Condizioni: nuovo", f"Spedizione da {_city(cfg, 'it')}.", f"Prezzo: {price}", f"Codice: {p.sku}"]
     return f"TITOLO (max {VINTED_TITLE_MAX} caratteri)\n{_clip(p.name_it, VINTED_TITLE_MAX)}\n\nDESCRIZIONE\n" + "\n".join(body) + "\n"
 
 
@@ -242,7 +242,7 @@ HASHTAGS = {
         "base": ["#zoonEluna", "#kashmir", "#artigianato", "#idearegalo", "#regalodinatale", "#napoli", "#modainverno"],
         "origin": ["#madeinkashmir"],
         "handmade": ["#fattoamano"],
-        "category": {"stole": ["#stola", "#stolalana"], "muffler": ["#sciarpa", "#muffler"],
+        "category": {"stole": ["#stola", "#stolalana"], "muffler": ["#sciarpa", "#sciarpalana"],
                      "papier-mache": ["#papiermache", "#decorazione"]},
         "technique": {"sozni": ["#sozni", "#ricamoamano"], "aari": ["#aari", "#ricamoamano"], "kani": ["#kani"]},
         "certified": ["#pashmina", "#pashminacertificata"],
@@ -278,7 +278,7 @@ def _instagram_file(p, cfg, lang):
     tech = _technique(p, lang)
     facts = [x[:1].upper() + x[1:] for x in (_material_line(p, cfg, lang), tech, _size(p)) if x]
     cta = {
-        "it": f"Per ordinare scrivici su WhatsApp (link in bio) con il codice {p.sku}.",
+        "it": f"Per ordinare, scrivici su WhatsApp (link in bio) con il codice {p.sku}.",
         "en": f"To order, message us on WhatsApp (link in bio) with the code {p.sku}.",
     }[lang]
     ref = _real_cert_ref(p)
@@ -352,20 +352,20 @@ _COMMON = {
                     "ask": "Ask me for extra photos or a short video before you decide.", "cta": "Message me on WhatsApp to order."},
     },
     "it": {
-        "origin_material": "Fatto in {origin}, in {material}.", "origin": "Fatto in {origin}.", "material": "Realizzato in {material}.",
-        "technique": {"sozni": "Rifinito con ricamo sozni.", "aari": "Rifinito con ricamo aari.",
-                      "kani": "Tessuto con la tecnica kani.", "papier-mache": "Un pezzo in papier-mâché del Kashmir."},
-        "size": "Misura {size}.", "care": "Cura: {care}",
-        "certified": "Certificato GI, con il riferimento del certificato sulla pagina.",
-        "fillers": ["Fotografato esattamente com\u2019è, quindi quello che vedi è quello che arriva.",
-                    "Ogni dettaglio è sulla pagina: misure, composizione e cura.",
-                    "Nessun trucco e nessuna promessa inventata."],
-        "ship": "Parte da {city}, in Italia.",
+        "origin_material": "Nasce in {origin}, ed è in {material}.", "origin": "Nasce in {origin}.", "material": "È in {material}.",
+        "technique": {"sozni": "Ha un ricamo sozni.", "aari": "Ha un ricamo aari.",
+                      "kani": "È una tessitura kani.", "papier-mache": "Un pezzo in papier-mâché del Kashmir."},
+        "size": "Misura {size}.", "care": "Per la cura: {care}",
+        "certified": "Ha la certificazione GI: il riferimento del certificato è nella scheda prodotto.",
+        "fillers": ["Quello che vedi in foto è esattamente quello che ti arriva.",
+                    "Nella scheda trovi tutto: misure, composizione e manutenzione.",
+                    "Niente trucchi, niente promesse inventate."],
+        "ship": "Parte da {city}.",
         "price": "Costa {price}.", "unit_by": "per", "cm": "centimetri",
         "price_text": lambda v: f"{int(v)} euro" if v == int(v) else f"{v} euro",
-        "brand": {"intro": "", "sign": "Zoon e Luna.", "honest": "Etichettiamo con onestà: quello che scriviamo è quello che è.",
+        "brand": {"intro": "", "sign": "Zoon e Luna.", "honest": "In etichetta scriviamo solo quello che c\u2019è davvero.",
                   "ask": "Chiedici altre foto o un breve video prima di decidere.", "cta": "Scrivici su WhatsApp per ordinare."},
-        "founder": {"intro": "Sono {name}, di Zoon e Luna.", "sign": "", "honest": "Etichetto con onestà: quello che scrivo è quello che è.",
+        "founder": {"intro": "Sono {name}, di Zoon e Luna.", "sign": "", "honest": "In etichetta scrivo solo quello che c\u2019è davvero.",
                     "ask": "Chiedimi altre foto o un breve video prima di decidere.", "cta": "Scrivimi su WhatsApp per ordinare."},
     },
 }
@@ -449,22 +449,22 @@ SHOTS = {
     },
     "it": {
         "textile": [
-            (3, "APERTURA: primo piano {detail}, lento avvicinamento, luce naturale da finestra. A schermo: il nome del prodotto."),
+            (3, "APERTURA: primo piano {detail}, lento avvicinamento, luce naturale da finestra. In sovrimpressione: il nome del prodotto."),
             (5, "Il pezzo intero aperto e sollevato, così si capisce la misura{size}."),
             (6, "Macro della trama e del bordo del tessuto, la mano scorre lenta."),
             (5, "Appoggiato sulle spalle o su una sedia, per mostrare la caduta del tessuto."),
-            (6, "Etichetta in primo piano, poi schermata finale: prezzo {price}, 'Ordina su WhatsApp', codice {sku}."),
+            (6, "Etichetta in primo piano, poi cartello finale: prezzo {price}, «Ordina su WhatsApp», codice {sku}."),
         ],
         "object": [
-            (3, "APERTURA: primo piano {detail}, lento avvicinamento, luce naturale da finestra. A schermo: il nome del prodotto."),
-            (5, "Il pezzo intero su una superficie neutra, con una mano per la scala{size}."),
+            (3, "APERTURA: primo piano {detail}, lento avvicinamento, luce naturale da finestra. In sovrimpressione: il nome del prodotto."),
+            (5, "Il pezzo intero su una superficie neutra, con una mano accanto per dare la proporzione{size}."),
             (6, "Macro della superficie e della decorazione, panoramica lenta."),
             (5, "Le mani girano il pezzo per mostrare ogni lato, poi la base."),
-            (6, "Etichetta in primo piano, poi schermata finale: prezzo {price}, 'Ordina su WhatsApp', codice {sku}."),
+            (6, "Etichetta in primo piano, poi cartello finale: prezzo {price}, «Ordina su WhatsApp», codice {sku}."),
         ],
         "detail_tech": "del dettaglio di lavorazione ({tech})", "detail_plain": "della trama e del bordo del pezzo", "size": " ({size})",
         "words": "PAROLE: {w}, DURATA STIMATA: {s} s (obiettivo da 20 a 30 s)",
-        "head": "COPIONE VIDEO (IT)", "length": "Durata obiettivo: {s} s, verticale 9:16 (Reel, Storie, Stato di WhatsApp).",
+        "head": "COPIONE VIDEO (IT)", "length": "Durata prevista: {s} s, verticale 9:16 (Reel, Storie, Stato di WhatsApp).",
         "voice_brand": "Voce: brand. Parla Zoon e Luna in prima persona plurale. Mai un artigiano, un cliente o un\u2019altra persona.",
         "voice_founder": "Voce: fondatore. Parla {name} in prima persona. Mai un artigiano, un cliente o un\u2019altra persona.",
         "model": "Modello ElevenLabs consigliato: eleven_multilingual_v2 (provare anche eleven_v3). Dizionario di pronuncia: pronunciation_it.pls.",

@@ -36,7 +36,7 @@ cloudflare_token = ""              # Cloudflare Web Analytics site token
 it = "Stole"
 en = "Stoles"
 [categories.muffler]
-it = "Muffler"
+it = "Sciarpe"
 en = "Mufflers"
 [categories.papier-mache]
 it = "Papier-mâché"

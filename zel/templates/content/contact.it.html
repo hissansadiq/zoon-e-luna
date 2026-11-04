@@ -1,13 +1,13 @@
-<p>Per ordini, domande su un pezzo o richieste di foto e video aggiuntivi, il modo più rapido è WhatsApp.</p>
+<p>Per ordinare, chiedere qualcosa su un pezzo o ricevere altre foto e video, la via più veloce è WhatsApp.</p>
 <p><a class="btn btn-saffron" data-order="whatsapp-general" href="{{ wa_general_url }}" rel="noopener">{{ t.contact_wa }}</a></p>
 <ul class="plain">
   <li>Email: {% if '[TO BE FILLED]' in cfg.business.email %}<mark class="placeholder">{{ cfg.business.email }}</mark>{% else %}<a href="mailto:{{ cfg.business.email }}">{{ cfg.business.email }}</a>{% endif %}</li>
   {% if cfg.business.instagram_url %}<li>Instagram: <a href="{{ cfg.business.instagram_url }}" rel="noopener">{{ cfg.business.instagram_url }}</a></li>{% endif %}
-  <li>Spediamo da {{ cfg.site.shipping_from }}. Leggi <a href="{{ u(shipping_path) }}">spedizioni e resi</a>.</li>
+  <li>Spediamo da {{ cfg.site.shipping_from }}. Trovi tutto nella pagina <a href="{{ u(shipping_path) }}">Spedizioni e resi</a>.</li>
 </ul>
 <h2>Come funziona un ordine</h2>
 <ol>
   <li>Scegli il pezzo e premi «Ordina su WhatsApp»: il messaggio contiene già codice, nome e prezzo.</li>
   <li>Ti confermiamo disponibilità, spedizione e pagamento in chat.</li>
-  <li>Spediamo e ti mandiamo il riferimento di consegna.</li>
+  <li>Spediamo e ti mandiamo il codice della spedizione.</li>
 </ol>
