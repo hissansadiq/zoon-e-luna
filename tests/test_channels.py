@@ -31,6 +31,14 @@ def cfg(tmp_path):
     return load_config(f, base_url="https://shop.example")
 
 
+@pytest.fixture
+def cfg_etsy(tmp_path):
+    """Etsy output is OFF by default; this config switches the disabled generator back on."""
+    f = tmp_path / "site_etsy.toml"
+    f.write_text('[channels]\netsy = true\n[terms]\n"wool" = "lana"\n"fine wool" = "lana fine"\n"pashmina blend with wool" = "misto pashmina e lana"\n', encoding="utf-8")
+    return load_config(f, base_url="https://shop.example")
+
+
 def variants():
     return {
         "plain": make_product(sku="ZL-P", technique="plain", name_en="Wool muffler", name_it="Muffler in lana",
@@ -57,13 +65,21 @@ ALL = pytest.mark.parametrize("key", list(variants()))
 
 # ---- file set ----------------------------------------------------------------------
 @ALL
-def test_all_eight_files_are_produced(cfg, key):
+def test_all_seven_files_are_produced_and_none_is_for_etsy(cfg, key):
     out = render_channels(variants()[key], cfg)
     assert set(out) == set(FILES) == {
-        "etsy.txt", "vinted.txt", "subito.txt", "instagram_it.txt", "instagram_en.txt",
+        "vinted.txt", "subito.txt", "instagram_it.txt", "instagram_en.txt",
         "video_script_it.txt", "video_script_en.txt", "whatsapp_status.txt",
     }
     assert all(text.strip() for text in out.values())
+
+
+@ALL
+def test_the_disabled_etsy_generator_still_works_behind_its_flag(cfg_etsy, key):
+    p = variants()[key]
+    out = render_channels(p, cfg_etsy)
+    assert set(out) == set(FILES) | {"etsy.txt"}
+    assert lint_text(out["etsy.txt"], p.gi_certified, p.composition_pct) == []
 
 
 # ---- honest labelling on every generated word -----------------------------------------
@@ -83,17 +99,17 @@ def test_no_pashmina_hashtag_unless_certified(cfg, key):
     assert not [t for t in etsy_listing(variants()[key], cfg).tags if "pashmina" in t and t != "pashmina blend"]
 
 
-def test_certified_product_may_use_pashmina_tags_and_shows_reference(cfg):
+def test_certified_product_may_use_pashmina_tags_and_shows_reference(cfg_etsy):
     p = variants()["certified"]
-    listing = etsy_listing(p, cfg)
+    listing = etsy_listing(p, cfg_etsy)
     assert any("pashmina" in t for t in listing.tags)
-    assert "SUPPLIED-REF-9" in render_channels(p, cfg)["etsy.txt"]
-    assert "#pashmina" in render_channels(p, cfg)["instagram_en.txt"].lower()
+    assert "SUPPLIED-REF-9" in render_channels(p, cfg_etsy)["etsy.txt"]
+    assert "#pashmina" in render_channels(p, cfg_etsy)["instagram_en.txt"].lower()
 
 
-def test_placeholder_certificate_reference_is_never_printed(cfg):
+def test_placeholder_certificate_reference_is_never_printed(cfg_etsy):
     p = make_product(gi_certified="true", gi_cert_ref="[TO BE FILLED]", name_en="Pashmina stole", name_it="Stola pashmina")
-    assert "TO BE FILLED" not in render_channels(p, cfg)["etsy.txt"]
+    assert "TO BE FILLED" not in render_channels(p, cfg_etsy)["etsy.txt"]
 
 
 def test_generator_refuses_text_that_breaks_the_rule(cfg):
@@ -124,8 +140,8 @@ def test_etsy_title_is_cut_at_a_word_boundary_when_too_long(cfg):
     assert e.title.split()[-1] in long_name.split()
 
 
-def test_etsy_file_layout(cfg):
-    text = render_channels(variants()["sozni"], cfg)["etsy.txt"]
+def test_etsy_file_layout(cfg_etsy):
+    text = render_channels(variants()["sozni"], cfg_etsy)["etsy.txt"]
     assert text.index("TITLE") < text.index("TAGS") < text.index("DESCRIPTION")
     assert "max 140" in text and "max 13" in text and "20 characters" in text
 

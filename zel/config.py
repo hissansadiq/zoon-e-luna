@@ -21,6 +21,7 @@ DEFAULTS = {
     "categories": {},
     "terms": {},
     "shop": {"band_edges": [50, 100]},
+    "channels": {"etsy": False},
     "video": {"voice": "brand", "founder_name": "Hissan", "ai_voice": True},
 }
 

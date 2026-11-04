@@ -356,7 +356,7 @@ def test_no_star_rating_or_review_ui_anywhere(tmp_path, live_and_sample, photos_
 
 def test_hero_promise_is_one_short_sentence_with_kashmiri_and_honest_labels(tmp_path, live_and_sample, photos_dir):
     out = build(tmp_path, live_and_sample, photos_dir)
-    for path, words in (("/", ("kashmiri", "onestamente")), ("/en/", ("kashmiri", "honestly"))):
+    for path, words in (("/", ("kashmiri", "onest")), ("/en/", ("kashmiri", "honest"))):
         pg = page(out, path)
         lead = re.search(r'<p class="lead">(.*?)</p>', pg.html, re.S).group(1).strip()
         assert len(lead.split()) <= 12 and lead.count(".") == 1 and lead.endswith(".")

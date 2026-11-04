@@ -192,6 +192,7 @@ mark.placeholder { background: var(--color-saffron-soft); color: var(--color-ink
 .price { font-family: var(--font-display); font-size: 1.9rem; margin: var(--space-xs) 0 var(--space-2xs); font-variant-numeric: tabular-nums; }
 .price-inr { color: var(--color-muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .gi-badge { display: inline-block; border: 1.5px solid var(--color-saffron); background: var(--color-saffron-wash); padding: var(--space-2xs) var(--space-sm); border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+.gi-note { font-size: 0.9rem; color: var(--color-muted); margin: var(--space-xs) 0 0; }
 .desc { max-width: 34rem; }
 .order { margin: var(--space-lg) 0 var(--space-xl); display: grid; gap: var(--space-sm); max-width: 26rem; }
 .order-note, .sold-out { font-size: 0.92rem; color: var(--color-muted); margin: var(--space-2xs) 0 0; }

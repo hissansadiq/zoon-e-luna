@@ -15,7 +15,8 @@
     <div class="info">
       <h1>{{ v.name }}</h1>
       {% if v.is_draft %}<p><span class="flag flag-sample inline">{{ t.sample_flag }}</span></p>{% endif %}
-      {% if v.p.gi_certified %}<p class="gi-badge">{{ t.gi_badge }}</p>{% endif %}
+      {% if v.p.gi_certified %}<p class="gi-badge">{{ t.gi_badge }}</p>
+      <p class="gi-note">{{ t.gi_explain }}</p>{% endif %}
       <p class="price">{{ v.price }}</p>
       {% if v.inr %}<p class="price-inr">{{ t.inr_label }}: {{ v.inr }} <span class="muted">({{ t.inr_note }})</span></p>{% endif %}
       <p class="desc">{{ v.desc }}</p>

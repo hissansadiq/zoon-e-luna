@@ -7,6 +7,8 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 WIDTHS = (400, 800, 1200)
+MAX_BYTES = 300 * 1024                 # no image written to the site may be bigger than this
+QUALITIES = (78, 70, 62, 54, 46, 38)   # tried in order until the file fits
 OG_SIZE = (1200, 630)
 NIGHT_TOP, NIGHT_BOTTOM = (34, 42, 96), (14, 18, 46)
 SAFFRON = (233, 168, 32)
@@ -25,6 +27,19 @@ class PhotoSet:
         return round(width * self.src_height / self.src_width)
 
 
+def save_capped(im, path, fmt: str) -> None:
+    """Save `im` as WebP or JPEG no bigger than MAX_BYTES: lower the quality step by step, and only if that is
+    not enough shrink the picture. Typical photos fit at the first quality; noisy ones need the later steps."""
+    extra = {"method": 4} if fmt == "WEBP" else {"optimize": True}
+    for quality in QUALITIES:
+        im.save(path, fmt, quality=quality, **extra)
+        if path.stat().st_size <= MAX_BYTES:
+            return
+    while path.stat().st_size > MAX_BYTES and im.width > 200:
+        im = im.resize((int(im.width * 0.85), int(im.height * 0.85)), Image.LANCZOS)
+        im.save(path, fmt, quality=QUALITIES[-1], **extra)
+
+
 def process_photo(src: Path, dest_dir: Path, stem: str) -> PhotoSet:
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -34,9 +49,9 @@ def process_photo(src: Path, dest_dir: Path, stem: str) -> PhotoSet:
     widths = [x for x in WIDTHS if x <= w] or [w]
     for target in widths:
         resized = im if target == w else im.resize((target, round(h * target / w)), Image.LANCZOS)
-        resized.save(dest_dir / f"{stem}-{target}.webp", "WEBP", quality=78, method=4)
+        save_capped(resized, dest_dir / f"{stem}-{target}.webp", "WEBP")
     og_name = f"{stem}-og.jpg"
-    ImageOps.fit(im, OG_SIZE, Image.LANCZOS, centering=(0.5, 0.4)).save(dest_dir / og_name, "JPEG", quality=82)
+    save_capped(ImageOps.fit(im, OG_SIZE, Image.LANCZOS, centering=(0.5, 0.4)), dest_dir / og_name, "JPEG")
     return PhotoSet(stem, widths, w, h, og_name)
 
 

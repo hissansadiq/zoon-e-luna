@@ -1,12 +1,13 @@
 """Channel content generator: python build.py --channels
 
-Writes out/channels/<sku>/ with ready-to-paste text for Etsy, Vinted, Subito, Instagram (IT, EN),
+Writes out/channels/<sku>/ with ready-to-paste text for Vinted, Subito, Instagram (IT, EN),
 video scripts (IT, EN) and WhatsApp Status. Everything is built only from public catalogue fields:
 landed cost and internal notes are never read here. Every generated file passes the honest-labelling lint.
 """
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,8 +25,9 @@ WORDS_PER_SECOND = 2.5  # spoken pace used to size voiceovers for text-to-speech
 VIDEO_MIN_S, VIDEO_MAX_S = 20, 30
 VIDEO_SHOT_TOTAL_S = 25
 
+ETSY_FILE = "etsy.txt"   # only written when [channels] etsy = true in site.toml (off by default)
 FILES = (
-    "etsy.txt", "vinted.txt", "subito.txt", "instagram_it.txt", "instagram_en.txt",
+    "vinted.txt", "subito.txt", "instagram_it.txt", "instagram_en.txt",
     "video_script_it.txt", "video_script_en.txt", "whatsapp_status.txt",
 )
 AI_LABEL = "Voce generata con AI / AI-generated voice"   # last line of every caption that goes with an AI-voiced video
@@ -89,6 +91,20 @@ def _is_object(p: Product) -> bool:
 def _is_blend(p: Product) -> bool:
     text = " ".join((p.name_en, p.name_it, p.desc_en, p.desc_it, p.material)).lower()
     return (not p.gi_certified) and bool(re.search(r"pashmina\s+blend|misto\s+pashmina", text))
+
+
+_TECH_WORD = {"sozni": "sozni", "aari": "aari", "kani": "kani", "papier-mache": "papier mache"}
+
+
+def _plain(text: str) -> str:
+    text = unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[\s\-]+", " ", text.lower())
+
+
+def _name_has_technique(p: Product, lang: str) -> bool:
+    """True when the product name already says the technique, so the voiceover must not repeat it."""
+    word = _TECH_WORD.get(p.technique)
+    return bool(word) and word in _plain(p.name(lang))
 
 
 def _clean_for_speech(text: str) -> str:
@@ -208,7 +224,7 @@ def _it_block(p, cfg):
     tech = _technique(p, "it")
     rows = [
         ("Materiale", _material_line(p, cfg, "it")), ("Lavorazione", tech), ("Misure", _size(p)),
-        ("Peso", f"{p.weight_g} g" if p.weight_g else ""), ("Manutenzione", p.care_it),
+        ("Peso", f"{p.weight_g} g" if p.weight_g else ""), ("Cura e lavaggio", p.care_it),
     ]
     return [f"{label}: {value}" for label, value in rows if value]
 
@@ -358,7 +374,7 @@ _COMMON = {
         "size": "Misura {size}.", "care": "Per la cura: {care}",
         "certified": "Ha la certificazione GI: il riferimento del certificato è nella scheda prodotto.",
         "fillers": ["Quello che vedi in foto è esattamente quello che ti arriva.",
-                    "Nella scheda trovi tutto: misure, composizione e manutenzione.",
+                    "Nella scheda trovi tutto: misure, composizione, cura e lavaggio.",
                     "Niente trucchi, niente promesse inventate."],
         "ship": "Parte da {city}.",
         "price": "Costa {price}.", "unit_by": "per", "cm": "centimetri",
@@ -396,7 +412,7 @@ def _voiceover(p: Product, lang: str, cfg: dict) -> str:
         "intro": who["intro"].format(name=cfg["video"]["founder_name"]),
         "name": f"{name}.",
         "om": om,
-        "technique": v["technique"].get(p.technique, ""),
+        "technique": "" if _name_has_technique(p, lang) else v["technique"].get(p.technique, ""),
         "size": v["size"].format(size=size) if size else "",
         "care": v["care"].format(care=care) if care and len(care.split()) <= 14 else "",
         "honest": v["certified"] if p.gi_certified else who["honest"],
@@ -514,7 +530,6 @@ def _video_file(p, cfg, lang, respellings):
 def render_channels(p: Product, cfg: dict, respellings=()) -> dict:
     """All channel files for one product, as {filename: text}. Raises ChannelError on a lint failure."""
     out = {
-        "etsy.txt": _etsy_file(p, cfg),
         "vinted.txt": _vinted_file(p, cfg),
         "subito.txt": _subito_file(p, cfg),
         "instagram_it.txt": _instagram_file(p, cfg, "it"),
@@ -523,6 +538,8 @@ def render_channels(p: Product, cfg: dict, respellings=()) -> dict:
         "video_script_en.txt": _video_file(p, cfg, "en", respellings),
         "whatsapp_status.txt": _whatsapp_file(p, cfg),
     }
+    if cfg["channels"]["etsy"]:
+        out[ETSY_FILE] = _etsy_file(p, cfg)
     checked = dict(out)
     for lang in ("it", "en"):   # the spoken text is judged before respelling, so a respelled word cannot hide a pashmina claim
         checked[f"voiceover_{lang}"] = video_script(p, lang, cfg, respellings).plain

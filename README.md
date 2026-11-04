@@ -6,7 +6,7 @@ One repo, one source of truth (`catalogue/products.csv`), many outputs: a guarde
 
 I used your defaults and decided the rest. Change any of these and tell me.
 
-1. **Python 3.11 or newer.** The settings reader needs it. The only libraries are Jinja2 and Pillow (image resizing).
+1. **Python 3.11 or newer.** The settings reader needs it. The libraries are Jinja2, Pillow (image resizing) and pytest. pytest is in `requirements.txt` on purpose: the Cloudflare build command runs the tests.
 2. **The repo is private.** `products.csv` holds landed costs, so nothing deploys from GitHub Pages. The site deploys to Cloudflare Pages. A test proves that landed cost and the `notes` column never appear in any generated HTML, JSON-LD or channel file.
 3. **Guards apply to `live` and `sold_out` rows** (both are published). The honest-labelling guard applies to **every** row, drafts included, and reads name, description, material and care text in both languages.
 4. **Four guards beyond your three**, because they close real loopholes: a `SAMPLE` SKU must stay `draft`; a published product with `gi_certified=true` needs a real `gi_cert_ref` (not empty, not `[TO BE FILLED]`); a published product needs `tier` and `category` (the shop filters need them); every listed photo file must exist in `catalogue/photos/`.
@@ -15,7 +15,7 @@ I used your defaults and decided the rest. Change any of these and tell me.
 7. **Prices:** the site shows EUR. `price_inr` is shown as an indicative line on the product page, with no India checkout.
 8. **Orders:** one row in `ops/orders.csv` is one piece sold (there is no quantity column). Gross margin is `(price paid - landed cost - shipping cost) / price paid`. Ad spend is not in gross margin; it appears as cost per sale per campaign.
 9. **No analytics by default.** The site loads no third-party fonts or scripts. GoatCounter or Cloudflare Web Analytics can be switched on in `site.toml`.
-10. **Italian text is a draft by me.** Story, guide, shipping and returns, privacy and legal pages need your review, and the legal ones need a lawyer or commercialista. I did not invent any legal detail: unknowns show as `[TO BE FILLED]`.
+10. **Italian text has had one review round** (`docs/italian-review.md`, then your corrections). It still needs a native read, and the legal pages (shipping and returns, privacy, legal notice) need a lawyer or commercialista. I did not invent any legal detail: unknowns show as `[TO BE FILLED]`.
 11. **Video voice is the brand by default** ("we", Zoon e Luna). You can switch to the founder (Hissan, "I") in `site.toml`. The scripts never speak as an artisan, a customer or anyone else, and a test enforces it.
 12. **Speaking pace is 2.5 words per second** to size voiceovers. Check the generated audio length by ear.
 13. **Design.** The look (night blue, saffron, off-white, moon) is yours. I audited it with the installed Hallmark skill and fixed everything at its non-negotiable tier. Results are at the end of this file.
@@ -39,6 +39,8 @@ Open http://localhost:8000. For the preview, build with `--base-url http://local
 1. **Photos:** put the files in `catalogue/photos/` (JPG or PNG, portrait 4:5 works best, at least 1200 px wide).
 2. **One new row in `catalogue/products.csv`** (open it in Excel or Google Sheets, keep the column names). Fill every column you know. `photos` takes filenames separated by `;`. Leave `status` as `draft` until you are sure.
 3. **Check, then publish:** run `python build.py --check`. If a guard fails, the message names the SKU and the problem. When it passes, change `status` to `live`, commit and push. The site updates by itself (see Deploy).
+
+**What happens to your photos.** `build.py` makes WebP copies at 400, 800 and 1200 px wide (never enlarged), writes a `srcset` so a phone downloads the small one, loads every image below the first screen lazily, and keeps every image written to `site/` under 300 KB (it lowers the quality step by step if a photo needs it). The originals stay in `catalogue/photos/` and are never published. A test fails the build if any image is over the cap.
 
 What the guards stop, in plain words:
 
@@ -77,9 +79,7 @@ python build.py --channels                  # live products only, into out/chann
 python build.py --channels --include-draft  # also drafts, to review the copy before launch
 ```
 
-Each product folder gets: `etsy.txt`, `vinted.txt`, `subito.txt`, `instagram_it.txt`, `instagram_en.txt`, `video_script_it.txt`, `video_script_en.txt`, `whatsapp_status.txt`. Every file passes the honest-labelling lint before it is written, and nothing is written if any product fails.
-
-**Etsy limits used:** title 140 characters, 13 tags, 20 characters per tag. Etsy's own help page confirms the tag limits; the 140-character title limit comes from several seller guides because Etsy's help site was not reachable from my environment. Check both in your Etsy seller help before you publish. Vinted and Subito titles are kept to 50 characters on purpose (I did not verify their current limits).
+Each product folder gets: `vinted.txt`, `subito.txt`, `instagram_it.txt`, `instagram_en.txt`, `video_script_it.txt`, `video_script_en.txt`, `whatsapp_status.txt`. Every file passes the honest-labelling lint before it is written, and nothing is written if any product fails. Vinted and Subito titles are kept to 50 characters on purpose (I did not verify their current limits).
 
 ### Italian voiceover (ElevenLabs)
 
@@ -100,12 +100,14 @@ The repo stays private. GitHub only runs the tests. Cloudflare builds and hosts 
 3. **Project name:** `zoon-e-luna`. This sets the address `https://zoon-e-luna.pages.dev`. If the name is taken, pick another and set `base_url` in `site.toml` to the new address.
 4. **Production branch:** `main`.
 5. **Framework preset:** None.
-6. **Build command:** `pip install -r requirements.txt && python build.py`
+6. **Build command:** `pip install -r requirements.txt && python -m pytest -q && python build.py`
 7. **Build output directory:** `site`
 8. Open **Environment variables** and add `PYTHON_VERSION` = `3.12` (the repo also has a `.python-version` file; Cloudflare reads both).
 9. Press **Save and Deploy**. In the build log you should see `Guards OK`.
 
-If a guard fails, the build fails and Cloudflare keeps serving the last good version. Every other branch gets a private-looking preview address you can open to check a change.
+The build command runs the whole test suite before it builds, so a failing test or a failing guard stops the deploy and Cloudflare keeps serving the last good version.
+
+Every other branch gets a private-looking preview address you can open to check a change.
 
 **Make a failing guard block the merge (GitHub)**
 
@@ -188,7 +190,6 @@ Accepted deviation: the italic "e" in the wordmark (it is the logo, not a headin
 
 ## Risks you should know
 
-- **Etsy may not accept this stock.** Etsy's rules allow production partners only for items you designed, and treat reselling other makers' finished goods as a violation. If you buy finished stoles from artisan suppliers and did not design them, an Etsy shop can be refused or suspended. Read [Etsy's Creativity Standards](https://help.etsy.com/hc/articles/34707360607511) before you list. The generated `etsy.txt` does not make this safe; it only fills the fields. Instagram, WhatsApp, Vinted Pro and Subito are not affected by this rule.
 - **Fibre naming on labels.** EU textile law (Regulation 1007/2011) requires fibre composition on the label. How exactly "pashmina" may be named there is something to confirm with your commercialista or a labelling adviser. I did not decide it for you.
 - **Legal pages are drafts.** Withdrawal rights text follows the EU directive and the Italian Consumer Code, but have it checked before launch.
 - **Respellings and voice quality are untested by ear.**
@@ -209,6 +210,7 @@ Accepted deviation: the italic "e" in the wordmark (it is the logo, not a headin
 11. Connect Cloudflare Pages once (steps above) and, if you can, set the required status check.
 12. Choose the ElevenLabs Italian voice and test the model; decide the English voice; listen to the respellings.
 13. Confirm the technique wording in the video scripts ("finished with sozni embroidery", "woven in the kani technique") matches each real product.
+14. Confirm your supplier details before any "direct" or "at the source" claim. For now the only such claim is the hero sentence; the footer tagline, the three promises and the story page make none.
 
 ## v2 ideas (not built)
 

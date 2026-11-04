@@ -78,3 +78,12 @@ file | old -> new | why
 6. **Repeated phrases in the voiceovers.** «Stola con ricamo àari ... Ha un ricamo àari.» and «Scatola in papier-mâché ... Un pezzo in papier-mâché del Kashmir.» repeat themselves. The repetition was already there before this review. It comes from which sentences the generator chooses, which is build logic and was out of scope. Fixing it needs a rule that skips the technique sentence when the product name already contains the technique.
 7. **Shot-list detail «primo piano del dettaglio di lavorazione (papier-mâché)».** It is correct, but it is a production note rather than customer copy. I left it alone.
 8. **«Lavorazione: Ricamo aari» and «Lana (100% lana)» in the listings.** The capital letter after the colon and the doubled word both come from how the generator puts fields together, not from the wording. I left them alone for the same reason as point 6.
+
+## Decisions on the open points (owner, after this review)
+
+1. **GI stays.** «IG» and «IGP» are never written (a test scans the site, the channel files and the source). Product pages for GI pieces and the pashmina guide now say once: «GI: Indicazione Geografica rilasciata in India».
+2. **Hero (IT):** «Artigianato kashmiri, etichette oneste, direttamente dagli artigiani.» The test accepts the stem «onest» (onestamente, oneste) and still requires «kashmiri» and at most 12 words. EN is unchanged.
+3. **Tagline «scelto alla fonte» removed.** No «direct» or «at the source» claim exists outside the hero until supplier details are confirmed. The footer tagline, the three promises and the story page were reworded to make none (a test fails on any such wording outside the hero paragraph).
+4. **«Manutenzione» replaced by «Cura e lavaggio»** in the product details label, Vinted and Subito, the video filler line, the shop intro, the home promise and the story page (a test fails if the word comes back).
+5. **Voiceover repetition fixed.** The technique sentence is skipped when the product name already contains the technique word.
+6. **Visible text keeps «aari», «sozni», «kani».** The phonetic respellings («àari», «sòsni», «kàni») appear only inside the voiceover text of the Italian video scripts (a test checks the site and every other channel file).

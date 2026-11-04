@@ -54,6 +54,11 @@ en = "Papier-mâché"
 # Customers see price bands, never the internal tier. Two edges make three bands: up to 50, 50 to 100, over 100.
 band_edges = [50, 100]
 
+[channels]
+# Etsy output is switched off: Etsy does not allow reselling handicrafts the seller did not make or design.
+# The generator is kept in the code; set etsy = true to bring etsy.txt back.
+etsy = false
+
 [video]
 # Who speaks in the video voiceovers. "brand" (Zoon e Luna, we) or "founder" (Hissan, I). Never anyone else.
 voice = "brand"

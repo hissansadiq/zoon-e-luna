@@ -202,7 +202,7 @@ def test_captions_end_with_the_ai_voice_label(tmp_path, rows):
         files = render_channels(p, cfg, rows)
         for name in ("instagram_it.txt", "instagram_en.txt", "whatsapp_status.txt"):
             assert files[name].rstrip("\n").splitlines()[-1] == AI_LABEL, (p.sku, name)
-        for name in ("etsy.txt", "vinted.txt", "subito.txt"):
+        for name in ("vinted.txt", "subito.txt"):
             assert AI_LABEL not in files[name]            # listings, not captions of an AI-voiced video
 
 
