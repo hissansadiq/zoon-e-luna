@@ -29,11 +29,24 @@ PAGES = {
 
 
 def serve(directory):
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
-    handler.log_message = lambda *a, **k: None
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    handler = functools.partial(Quiet, directory=str(directory))
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
+
+
+def scroll_through(page):
+    """Scroll to the bottom in steps so lazy-loaded images load, then return to the top."""
+    height = page.evaluate("document.documentElement.scrollHeight")
+    for y in range(0, height, 500):
+        page.evaluate(f"window.scrollTo(0, {y})")
+        page.wait_for_timeout(60)
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_load_state("networkidle")
 
 
 def main():
@@ -55,6 +68,7 @@ def main():
             for name, langs in PAGES.items():
                 for lang, path in langs.items():
                     page.goto(BASE + path, wait_until="networkidle")
+                    scroll_through(page)
                     file = OUT / f"{name}-{lang}-{device}.png"
                     page.screenshot(path=str(file), full_page=True)
                     print("saved", file.relative_to(ROOT))

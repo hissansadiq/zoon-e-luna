@@ -19,6 +19,7 @@ DEFAULTS = {
     "site": {"base_url": "https://example.com", "shipping_from": "Napoli"},
     "analytics": {"provider": "none", "goatcounter_code": "", "cloudflare_token": ""},
     "categories": {},
+    "terms": {},
 }
 
 

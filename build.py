@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zoon e Luna build tool.
 
-  python build.py                 check the guards, then build the public site into out/site
+  python build.py                 check the guards, then build the public site into site/ (Cloudflare Pages output)
   python build.py --preview       same, but INCLUDE drafts (SAMPLE products), hidden from search engines
   python build.py --check         only run the guards
   python build.py --channels      write ready-to-paste posts into out/channels/<sku>/ (live products)
@@ -28,7 +28,7 @@ def parse_args(argv):
     ap.add_argument("--catalogue", default=str(ROOT / "catalogue" / "products.csv"))
     ap.add_argument("--photos", default=str(ROOT / "catalogue" / "photos"))
     ap.add_argument("--config", default=str(ROOT / "site.toml"))
-    ap.add_argument("--out", default=None, help="output folder (default out/site, out/preview or out/channels)")
+    ap.add_argument("--out", default=None, help="output folder (default site/, out/preview or out/channels)")
     ap.add_argument("--base-url", default=None, help="override site.base_url, e.g. http://localhost:8000")
     ap.add_argument("--preview", action="store_true", help="include drafts, add noindex")
     ap.add_argument("--check", action="store_true", help="run the guards only")
@@ -73,7 +73,8 @@ def main(argv=None) -> int:
         return 0
 
     from zel.site import build_site
-    out = Path(args.out) if args.out else ROOT / "out" / ("preview" if args.preview else "site")
+    default_out = ROOT / "out" / "preview" if args.preview else ROOT / "site"
+    out = Path(args.out) if args.out else default_out
     pages = build_site(products, cfg, out, args.photos, preview=args.preview)
     print(f"Built {len(pages)} pages into {out}" + (" (PREVIEW: drafts included, noindex)" if args.preview else ""))
     todo = unfilled(cfg)

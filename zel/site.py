@@ -12,7 +12,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from PIL import Image
 
 from .catalogue import Product
-from .i18n import LANGS, PAGE_META, PAGES, STRINGS, TECHNIQUE_KEYS, route
+from .i18n import LANGS, PAGE_META, PAGES, STRINGS, TECHNIQUE_KEYS, route, translate_terms
 from .images import NIGHT_BOTTOM, NIGHT_TOP, _gradient, draw_crescent, make_default_og, process_photo
 
 PKG = Path(__file__).resolve().parent
@@ -158,8 +158,9 @@ class SiteBuilder:
             if value:
                 specs.append((t[key], value))
 
-        add("spec_material", p.material)
-        add("spec_composition", p.composition_pct)
+        terms = self.cfg["terms"]
+        add("spec_material", translate_terms(p.material, terms, lang))
+        add("spec_composition", translate_terms(p.composition_pct, terms, lang))
         tech_key = TECHNIQUE_KEYS.get(p.technique)
         add("spec_technique", t[tech_key] if tech_key else "")
         add("spec_size", f"{p.dimensions_cm.replace('x', ' x ')} cm" if p.dimensions_cm else "")

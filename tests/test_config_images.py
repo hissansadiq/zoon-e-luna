@@ -28,8 +28,8 @@ def test_real_config_loads_with_safe_defaults():
 @pytest.mark.parametrize(
     "base_url,expected",
     [
-        ("https://hissansadiq.github.io/zoon-e-luna/", "/zoon-e-luna"),
-        ("https://hissansadiq.github.io/zoon-e-luna", "/zoon-e-luna"),
+        ("https://shop.example.com/zoon-e-luna/", "/zoon-e-luna"),
+        ("https://shop.example.com/zoon-e-luna", "/zoon-e-luna"),
         ("https://example.com", ""),
         ("http://localhost:8000/", ""),
     ],

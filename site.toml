@@ -20,8 +20,9 @@ number = ""
 
 [site]
 # Used for sitemap, canonical links and share images. Must be where the site really lives.
-# GitHub Pages project site default; change when you add a custom domain (see README).
-base_url = "https://hissansadiq.github.io/zoon-e-luna"
+# Cloudflare Pages gives every project https://<project-name>.pages.dev. If you name the project
+# differently from "zoon-e-luna", or add a custom domain later (see README), change this line and push.
+base_url = "https://zoon-e-luna.pages.dev"
 shipping_from = "Napoli"
 
 [analytics]
@@ -40,3 +41,11 @@ en = "Mufflers"
 [categories.papier-mache]
 it = "Papier-mâché"
 en = "Papier-mâché"
+
+# The catalogue's material and composition_pct columns are written in English. Italian pages and posts
+# translate them with this table (left: English as typed in the CSV, right: Italian). Unlisted words stay as typed.
+[terms]
+"wool" = "lana"
+"fine wool" = "lana fine"
+"papier-mache" = "papier-mâché"
+"pashmina blend with wool" = "misto pashmina e lana"

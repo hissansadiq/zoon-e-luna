@@ -1,0 +1,26 @@
+# Runs on every push and every pull request. The job name below is what you mark as a
+# "required status check" in GitHub branch protection (see README), so a failing guard blocks the merge.
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests-and-guards:
+    name: tests-and-guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install
+        run: pip install -r requirements.txt pytest
+      - name: Tests
+        run: python -m pytest
+      - name: Guards (margin, honest labelling, completeness, sample safety)
+        run: python build.py --check
+      - name: Full build (same command Cloudflare Pages runs)
+        run: python build.py --out "$RUNNER_TEMP/site"

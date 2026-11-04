@@ -70,8 +70,8 @@ STRINGS = {
     "it": {
         "skip": "Vai al contenuto",
         "nav_label": "Navigazione principale",
-        "nav_shop": "Negozio", "nav_story": "La nostra storia", "nav_guide": "Guida alla pashmina",
-        "nav_shipping": "Spedizioni e resi", "nav_contact": "Contatti",
+        "nav_shop": "Negozio", "nav_story": "Storia", "nav_guide": "Guida pashmina",
+        "nav_shipping": "Spedizioni", "nav_contact": "Contatti",
         "lang_text": "EN", "lang_aria": "Read this page in English", "lang_name": "Italiano",
         "tagline": "Artigianato del Kashmir, onesto e diretto.",
         "foot_pages": "Il sito", "foot_legal": "Informazioni legali",
@@ -125,8 +125,8 @@ STRINGS = {
     "en": {
         "skip": "Skip to content",
         "nav_label": "Main navigation",
-        "nav_shop": "Shop", "nav_story": "Our story", "nav_guide": "Real pashmina guide",
-        "nav_shipping": "Shipping & returns", "nav_contact": "Contact",
+        "nav_shop": "Shop", "nav_story": "Story", "nav_guide": "Pashmina guide",
+        "nav_shipping": "Shipping", "nav_contact": "Contact",
         "lang_text": "IT", "lang_aria": "Leggi questa pagina in italiano", "lang_name": "English",
         "tagline": "Kashmiri crafts, honest and direct.",
         "foot_pages": "The site", "foot_legal": "Legal information",
@@ -178,3 +178,15 @@ STRINGS = {
         "not_found_link": "Back to the home page",
     },
 }
+
+
+def translate_terms(text: str, terms: dict, lang: str) -> str:
+    """Italian pages and posts show English catalogue words (material, composition) through the
+    [terms] table in site.toml. Unlisted words stay as typed."""
+    import re
+
+    if lang != "it" or not text or not terms:
+        return text
+    for key in sorted(terms, key=len, reverse=True):
+        text = re.sub(rf"(?<![\w-]){re.escape(key)}(?![\w-])", terms[key], text, flags=re.IGNORECASE)
+    return text

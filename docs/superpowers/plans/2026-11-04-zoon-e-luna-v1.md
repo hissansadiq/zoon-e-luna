@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** One repo, one source of truth (`catalogue/products.csv`), many outputs: guarded static bilingual site, channel post generator, ops KPI report, GitHub Pages deploy.
+**Goal:** One repo, one source of truth (`catalogue/products.csv`), many outputs: guarded static bilingual site, channel post generator, ops KPI report, CI guards, Cloudflare Pages deploy.
 
 **Architecture:** A small Python package `zel/` (catalogue loader, guards, config, images, site builder, channel generator) driven by `build.py`. Jinja2 templates plus plain CSS. Guards are pure functions returning `Violation` lists; `build.py` exits non-zero if any exist. `ops/report.py` is standalone (stdlib only).
 
@@ -17,6 +17,8 @@
 - Sample rows: `status=draft` and `SAMPLE` in SKU. Production build excludes drafts. Only `--preview` includes them, noindex.
 - Italian at `/`, English at `/en/`, language switcher on every page.
 - No cart, no backend, no JS framework, no third-party requests by default (no web fonts, analytics off).
+- Repo is private. No GitHub Pages. Deploy is Cloudflare Pages (build `pip install -r requirements.txt && python build.py`, output `site/`). `landed_cost_eur` and `notes` never appear in any generated file.
+- Design follows the installed Hallmark skill (`.claude/skills/hallmark`), brand rules override it: product images only from `catalogue/photos/`.
 - Retail price >= 2.4x landed cost. Gates: 50 units, 40% gross margin, 30% stranger buyers, KILL above EUR 15 per sale.
 - No em dashes in any text or code comments.
 
@@ -54,10 +56,10 @@
 **Files:** Create `ops/orders.csv`, `ops/phase2_flags.toml`, `ops/report.py`, `tests/test_ops_report.py`
 - [ ] Tests: units vs 50, gross margin %, stranger %, cost per sale per campaign, KILL above 15 (and spend with zero sales), gate table PASS/FAIL, empty file does not crash.
 
-### Task 7: Deploy, docs, verification
-**Files:** Create `.github/workflows/deploy.yml`, `README.md`, `tools/screenshots.py`, `docs/screenshots/*`
-- [ ] Workflow: tests and guards, then build and deploy to Pages on push to main.
-- [ ] Preview build, 12 screenshots (Home, Shop, Product x iPhone, desktop x IT, EN), inspect each image for layout bugs, fix, repeat.
+### Task 7: CI, Cloudflare deploy docs, Hallmark audit, verification
+**Files:** Create `.github/workflows/ci.yml`, `README.md`, `tools/screenshots.py`, `docs/screenshots/*`
+- [ ] `.github/workflows/ci.yml`: pytest + guards + build on every push and PR (job `tests-and-guards`, to be a required check). Test that landed cost never leaks. README: Cloudflare Pages dashboard steps and branch protection steps.
+- [ ] Hallmark audit (Floor tier fixed, lower tiers listed). Preview build, 12 screenshots (Home, Shop, Product x iPhone, desktop x IT, EN), inspect each image for layout bugs, fix, repeat.
 - [ ] Lighthouse mobile on Home, Shop, Product, scores into README.
 - [ ] README with assumptions at top, 3-step product add, record a sale, weekly report, channel posts, custom domain, v2 ideas, "still need from you".
 - [ ] Full suite green, push branch.
