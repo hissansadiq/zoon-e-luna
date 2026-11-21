@@ -161,20 +161,28 @@ class Product:
 
 def load_products(path) -> list[Product]:
     path = Path(path)
-    with open(path, newline="", encoding="utf-8-sig") as fh:
-        reader = csv.DictReader(fh)
-        missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
-        if missing:
-            raise CatalogueError(f"{path.name}: missing columns: {', '.join(missing)}")
-        products, seen = [], {}
-        for line, row in enumerate(reader, start=2):
-            if not any((v or "").strip() for v in row.values()):
-                continue  # blank line
-            product = Product.from_row(row, line)
-            if product.sku in seen:
-                raise CatalogueError(
-                    f"products.csv line {line}: duplicate sku '{product.sku}' (first on line {seen[product.sku]})"
-                )
-            seen[product.sku] = line
-            products.append(product)
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as fh:
+            reader = csv.DictReader(fh)
+            missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
+            if missing:
+                raise CatalogueError(f"{path.name}: missing columns: {', '.join(missing)}")
+            products, seen = [], {}
+            for line, row in enumerate(reader, start=2):
+                if not any((v or "").strip() for v in row.values()):
+                    continue  # blank line
+                product = Product.from_row(row, line)
+                # Page addresses use the lowercase SKU, so 'ZL-007' and 'zl-007' would share one page.
+                if product.slug in seen:
+                    first_line, first_sku = seen[product.slug]
+                    raise CatalogueError(
+                        f"products.csv line {line}: duplicate sku '{product.sku}'"
+                        f" (first on line {first_line} as '{first_sku}'; capitals do not count)"
+                    )
+                seen[product.slug] = (line, product.sku)
+                products.append(product)
+    except UnicodeDecodeError as exc:
+        raise CatalogueError(
+            f"{path.name} is not UTF-8 (byte {exc.start}). In Excel use File, Save As, 'CSV UTF-8 (comma delimited)'."
+        ) from None
     return products

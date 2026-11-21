@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
+from PIL import Image
+
 from .catalogue import PUBLISHED, Product
 
 MARGIN_MULTIPLE = Decimal("2.4")
@@ -16,9 +18,14 @@ PLACEHOLDER = "[TO BE FILLED]"
 
 _PASHMINA = re.compile(r"pashmina", re.IGNORECASE)
 _BLEND = re.compile(r"pashmina\s+blend|misto\s+pashmina", re.IGNORECASE)
+_ALL_PASHMINA = re.compile(r"100\s*%\s*pashmina|pashmina\W*(?:al\s+)?100\s*%", re.IGNORECASE)
 
 # Customer-visible text fields that the honest-labelling guard reads.
 LABEL_FIELDS = ("name_it", "name_en", "desc_it", "desc_en", "material", "care_it", "care_en")
+# Where a blend must be declared when composition_pct mentions pashmina on an uncertified product.
+BLEND_FIELDS = ("name_it", "name_en", "desc_it", "desc_en", "material")
+PHOTO_TYPES = (".jpg", ".jpeg", ".png", ".webp")
+IPHONE_TIP = "on iPhone choose Settings, Camera, Formats, Most Compatible to take JPG photos"
 
 
 @dataclass(frozen=True)
@@ -65,6 +72,19 @@ def check_honest_labelling(p: Product) -> list[Violation]:
                 f"'{field}' says pashmina but the product is not GI certified"
                 f" (allowed: 'pashmina blend' or 'misto pashmina' plus composition_pct): {line!r}",
             ))
+    comp = p.composition_pct
+    if not p.gi_certified and _PASHMINA.search(comp):
+        if _ALL_PASHMINA.search(comp):
+            out.append(Violation(
+                p.sku, "honest-labelling",
+                f"'composition_pct' says {comp!r} but the product is not GI certified: 100% pashmina is never allowed",
+            ))
+        elif not any(_BLEND.search(getattr(p, f)) for f in BLEND_FIELDS):
+            out.append(Violation(
+                p.sku, "honest-labelling",
+                f"'composition_pct' says {comp!r} but the product is not GI certified"
+                " and no name, description or material says 'pashmina blend' or 'misto pashmina'",
+            ))
     return out
 
 
@@ -101,6 +121,37 @@ def check_completeness(p: Product, photos_dir) -> list[Violation]:
     return [Violation(p.sku, "completeness", m) for m in problems]
 
 
+# ---- photo format -------------------------------------------------------------
+def check_photo_format(p: Product, photos_dir) -> list[Violation]:
+    """Every row, drafts too: the preview build processes draft photos. A missing file is completeness's job."""
+    out = []
+    for name in p.photos:
+        path = Path(photos_dir) / name
+        if Path(name).suffix.lower() not in PHOTO_TYPES:
+            out.append(Violation(p.sku, "photo-format", f"photo '{name}' must be .jpg, .jpeg, .png or .webp ({IPHONE_TIP})"))
+        elif path.is_file():
+            try:
+                with Image.open(path) as im:
+                    im.verify()
+            except Exception:  # any Pillow failure means the build would crash on this file
+                out.append(Violation(
+                    p.sku, "photo-format",
+                    f"photo '{name}' is not a readable image, maybe a HEIC photo renamed ({IPHONE_TIP})",
+                ))
+    return out
+
+
+# ---- stripe link --------------------------------------------------------------
+def check_stripe_link(p: Product) -> list[Violation]:
+    link = p.stripe_payment_link
+    if _is_published(p) and link and not link.lower().startswith("https://"):
+        return [Violation(
+            p.sku, "stripe-link",
+            f"stripe_payment_link must start with https:// (found {link!r}); paste the whole link from Stripe",
+        )]
+    return []
+
+
 # ---- sample safety ----------------------------------------------------------
 def check_sample_safety(p: Product) -> list[Violation]:
     if p.is_sample and p.status != "draft":
@@ -126,4 +177,6 @@ def check_catalogue(products, photos_dir) -> list[Violation]:
         out += check_margin(p)
         out += check_completeness(p, photos_dir)
         out += check_gi_reference(p)
+        out += check_photo_format(p, photos_dir)
+        out += check_stripe_link(p)
     return out
