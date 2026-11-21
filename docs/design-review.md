@@ -1,5 +1,7 @@
 # Zoon e Luna: art direction review
 
+'Public build' in this report means python build.py run locally. The site has never been deployed.
+
 Branch `claude/keen-carson-c4ltxi`, cut from `claude/gifted-babbage-g4esnz` at commit `8a80190` (the latest code commit; there is no `main` on the remote). Review only: no code, template, CSS, test or setting was changed. Date: 21 November 2026.
 
 **How it was judged.** Both builds were made and served locally: the preview build (`build.py --preview`, the six SAMPLE products included) and the public build (`build.py`, what a visitor sees today: no products). Playwright captured 13 page types in Italian and English at 375 px and 1440 px, full page (1x) and first screen only (375x812 and 1440x900, 2x): 116 captures in [`docs/design-review/`](design-review/), named `<page>-<lang>-<width>-<fold|full>.png`, plus `public-*` for the public build. I looked at every page in at least one language and width, and at both languages for home, shop and the GI product page. Then I read `zel/static/css/site.css`, the templates, `zel/i18n.py`, `zel/site.py`, `zel/images.py` and the tests to find each cause. Contrast ratios were computed with the WCAG formula, tap targets and focus were measured in the browser, horizontal scroll was checked at 320 and 375 px on every page (none found).

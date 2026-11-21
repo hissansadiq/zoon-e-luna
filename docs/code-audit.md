@@ -2,6 +2,15 @@
 
 Whole-repo audit (ponytail-audit), 21 November 2026, on commit `9990242` (branch `claude/keen-carson-c4ltxi`, same code as `claude/gifted-babbage-g4esnz` at `8a80190`). Report only: no code was changed.
 
+**Status, 21 November 2026:** items 1, 2, 3, 6, 7 and 8 are fixed in `7ce47a8` (merged into `claude/gifted-babbage-g4esnz`); the line numbers below refer to the code before that fix. Still open:
+
+- "100 per cent" wording: the item 1 check catches "100% pashmina" and its spacing variants, not wordings like "100 per cent pashmina".
+- Truncated JPEG: the item 7 guard reads only the file header, so a truncated JPEG can pass it and still crash the build.
+- cp1252 in `catalogue/pronunciation.csv` and `ops/orders.csv`: the item 8 fix covers `products.csv` only; the other two still crash on a Windows-1252 file.
+- Item 9: not done.
+
+Items 4, 5, 10, 11 and 12 are unchanged.
+
 **What this repo does:** One CSV of products feeds a static bilingual shop website, ready-to-paste social and marketplace posts, and a weekly sales report. Build-time guards stop a build that breaks the brand rules (margin, honest labelling, completeness, samples).
 
 **Load assumed:** one person runs `build.py`, Cloudflare rebuilds on every push, visitors get plain HTML; tens of products, not thousands. There is no server, so there are no concurrency risks.
@@ -10,7 +19,7 @@ Whole-repo audit (ponytail-audit), 21 November 2026, on commit `9990242` (branch
 
 ## Must fix
 
-1. **An uncertified product can say "100% pashmina" on the site** (`zel/guards.py:21`, `zel/guards.py:58`; printed by `zel/site.py:174`)
+1. **An uncertified product can say "100% pashmina" on the site** (`zel/guards.py:21`, `zel/guards.py:58`; printed by `zel/site.py:174`) **Fixed in `7ce47a8`.**
    - **What this is:** Before every build, the honest-labelling guard reads the name, description, material and care text.
    - **Problem:** It never reads `composition_pct`. A live, uncertified stole with material "fine wool" and composition "100% pashmina" passes `build.py --check`, and its page prints «Composizione: 100% pashmina». The post generator checks the same row and refuses it, so the two places disagree.
    - **Fix:** In `check_honest_labelling`, add two rules for uncertified products whose `composition_pct` mentions pashmina. First, a composition that says 100% pashmina (`100% pashmina`, `100 % Pashmina`, `Pashmina 100%`) always fails. Second, any other mention of pashmina needs a blend phrase («pashmina blend» or «misto pashmina») in the name, description or material. Each violation names `composition_pct` and quotes its value. Add a passing and a failing test, plus a `--check` CLI test.
@@ -18,14 +27,14 @@ Whole-repo audit (ponytail-audit), 21 November 2026, on commit `9990242` (branch
    - **If we skip it:** The site can publish the exact claim the brand exists to avoid, with EU labelling risk.
    - **Reproduce:** a live row with `material=fine wool`, `composition_pct=100% pashmina`, `gi_certified=false`: `build.py --check` prints "Guards OK".
 
-2. **Two SKUs that differ only in capitals share one page** (`zel/catalogue.py:174-178`)
+2. **Two SKUs that differ only in capitals share one page** (`zel/catalogue.py:174-178`) **Fixed in `7ce47a8`.**
    - **What this is:** The CSV loader rejects duplicate SKUs.
    - **Problem:** It compares SKUs as typed, but page addresses use the lowercase SKU (`Product.slug`). "ZL-007" and "zl-007" both load, the second page overwrites the first, and both shop cards open the second product.
    - **Fix:** Track duplicates by `product.slug` instead of `product.sku`, and keep the word "duplicate" in the message (`tests/test_catalogue.py::test_duplicate_sku_rejected` matches it). Name both lines. Add a test.
    - **If we skip it:** A customer taps one product and orders another, at a different price.
    - **Reproduce:** rows "ZL-007" (Stola A, €69) and "zl-007" (Stola B, €99): the build succeeds, `/prodotto/zl-007/` shows Stola B, and two cards link to it.
 
-3. **A Stripe link pasted without "https://" becomes a dead button** (`zel/site.py:195`; no guard checks it)
+3. **A Stripe link pasted without "https://" becomes a dead button** (`zel/site.py:195`; no guard checks it) **Fixed in `7ce47a8`.**
    - **What this is:** The "Pay by card" button uses `stripe_payment_link` exactly as typed in the CSV.
    - **Problem:** `buy.stripe.com/test_abc` is written as `href="buy.stripe.com/test_abc"`, an address on our own site, so the button opens a 404 page. Guards and tests pass.
    - **Fix:** A guard for published products (`live`, `sold_out`): the link is empty or starts with `https://` (any letter case). Its own guard name, so `test_check_catalogue_collects_all_violations` keeps its exact set. Add a passing and a failing test.
@@ -46,20 +55,20 @@ Whole-repo audit (ponytail-audit), 21 November 2026, on commit `9990242` (branch
    - **If we skip it:** A sold piece gets posted again from a stale file.
    - **Reproduce:** run `--channels` with a live row, set it to `sold_out`, run again: "Wrote 0 files", and the old folder is still there.
 
-6. **A transparent PNG gets a black background** (`zel/images.py:47`)
+6. **A transparent PNG gets a black background** (`zel/images.py:47`) **Fixed in `7ce47a8`.**
    - **What this is:** Every photo is converted to plain RGB before resizing.
    - **Problem:** `convert("RGB")` turns transparent pixels black. A cut-out PNG (the iPhone "lift subject" feature makes these) shows the piece on black. The README says PNG is allowed.
    - **Fix:** When the image has an alpha band or palette transparency, composite it onto the paper colour (`OFFWHITE`, the site background) before converting. Three lines. Test RGBA and palette PNGs, plus an opaque dark photo as the negative control.
    - **If we skip it:** Product photos on black boxes in the shop.
    - **Reproduce:** a 1200x1500 RGBA PNG with transparent corners: the corner pixel of the built `-400.webp` is (0, 0, 0).
 
-7. **An iPhone HEIC photo passes the guards, then crashes the build** (`zel/guards.py:98`, `zel/images.py:47`)
+7. **An iPhone HEIC photo passes the guards, then crashes the build** (`zel/guards.py:98`, `zel/images.py:47`) **Fixed in `7ce47a8`.**
    - **What this is:** The completeness guard only checks that each photo file exists, and only for published products.
    - **Problem:** iPhones save HEIC by default. The guard says OK, then Pillow can't open the file and the build dies with `PIL.UnidentifiedImageError` and a traceback. On Cloudflare the deploy fails with that log. The preview build processes draft photos too, so a draft can crash it the same way.
    - **Fix:** A guard for every row, drafts included: each listed photo is .jpg, .jpeg, .png or .webp, and, if the file exists, opens with Pillow. The message says how to switch the iPhone to JPG (Settings, Camera, Formats, Most Compatible). Use its own guard name. A missing file stays completeness's job.
    - **If we skip it:** A confusing failure on the most likely first real photo.
 
-8. **A CSV saved by Excel on Windows crashes the build** (`zel/catalogue.py:164`, `build.py:46`)
+8. **A CSV saved by Excel on Windows crashes the build** (`zel/catalogue.py:164`, `build.py:46`) **Fixed in `7ce47a8`.**
    - **What this is:** The loader reads `products.csv` as UTF-8.
    - **Problem:** Excel's "CSV (comma delimited)" saves in Windows-1252. Any accented letter gives `UnicodeDecodeError` and a traceback instead of the "BUILD FAILED" line, because `build.py` only catches `CatalogueError`, `ConfigError` and `FileNotFoundError`.
    - **Fix:** Catch `UnicodeDecodeError` in `load_products` and raise `CatalogueError` saying to save as "CSV UTF-8". Two lines. The same pattern applies to `catalogue/pronunciation.csv` and `ops/orders.csv` if wanted.

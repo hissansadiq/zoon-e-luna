@@ -10,8 +10,8 @@ You are implementing an approved subset of an art direction review of the Zoon e
 
 ## Starting point
 
-- Start from branch `claude/keen-carson-c4ltxi` (it holds the review, the proposal and the "before" screenshots). Commit on the branch your session designates; if none is designated, create `claude/design-fixes` from `claude/keen-carson-c4ltxi`. Do not touch `main` and do not open a pull request unless the owner asks.
-- Set up exactly as CLAUDE.md "How to run" says: a virtualenv, `pip install -r requirements-dev.txt`, `python -m pytest` (232 tests pass at the start; confirm this number before you change anything and report it).
+- Start from branch `claude/gifted-babbage-g4esnz` (it holds the code with the Phase 0 fix, the review, the proposal and the "before" screenshots). Commit on the branch your session designates; if none is designated, create `claude/design-fixes` from `claude/gifted-babbage-g4esnz`. Do not touch `main` and do not open a pull request unless the owner asks.
+- Set up exactly as CLAUDE.md "How to run" says: a virtualenv, `pip install -r requirements-dev.txt`, `python -m pytest` (271 tests pass at the start; confirm this number before you change anything and report it).
 - Playwright's Chromium is already installed in cloud sessions; do not download another browser. Anything you install for checks (Lighthouse, puppeteer-core, font packages) goes in a scratch folder **outside the repo**. Never add it to `requirements.txt`, `requirements-dev.txt`, a lockfile or the repo.
 
 ## Skills to load
@@ -58,7 +58,7 @@ You are implementing an approved subset of an art direction review of the Zoon e
 
 **Acceptance:**
 
-- `python -m pytest` all green, 234 or more tests.
+- `python -m pytest` all green, 273 or more tests.
 - Contrast (compute and report): ink on paper 15.70:1, muted on paper 6.16:1, paper on ink-hover 12.08:1, thread focus ring on ink 5.81:1, nav current underline ink on paper 15.70:1.
 - Screenshots: headings render in EB Garamond and body in Hanken at 375 and 1440 (not Times, not Inter); no saffron fill anywhere on the public pages.
 - Lighthouse mobile 95+ in all four categories on the three pages, CLS 0. If performance falls under 95, drop Hanken (keep system-ui body) and say so.

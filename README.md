@@ -7,7 +7,7 @@ One repo, one source of truth (`catalogue/products.csv`), many outputs: a guarde
 I used your defaults and decided the rest. Change any of these and tell me.
 
 1. **Python 3.11 or newer.** The settings reader needs it. The libraries are Jinja2 and Pillow (image resizing) in `requirements.txt`. pytest and Playwright are for development and live in `requirements-dev.txt`; Cloudflare never installs that file, its build command installs `pytest>=8` by itself.
-2. **The repo is private.** `products.csv` holds landed costs, so nothing deploys from GitHub Pages. The site deploys to Cloudflare Pages. A test proves that landed cost and the `notes` column never appear in any generated HTML, JSON-LD or channel file.
+2. **The repo is private.** `products.csv` holds landed costs, so nothing deploys from GitHub Pages. The site is not deployed yet; on launch day it goes to Cloudflare Pages (see "Status and launch day"). A test proves that landed cost and the `notes` column never appear in any generated HTML, JSON-LD or channel file.
 3. **Guards apply to `live` and `sold_out` rows** (both are published). The honest-labelling guard applies to **every** row, drafts included, and reads name, description, material and care text in both languages.
 4. **Four guards beyond your three**, because they close real loopholes: a `SAMPLE` SKU must stay `draft`; a published product with `gi_certified=true` needs a real `gi_cert_ref` (not empty, not `[TO BE FILLED]`); a published product needs `tier` and `category` (the shop filters need them); every listed photo file must exist in `catalogue/photos/`.
 5. **Customers never see "entry / core / halo".** Tier stays in the CSV for your pricing discipline. The shop filters by price band (default: up to 50, 50 to 100, over 100; change `band_edges` in `site.toml`), by category, and by "Pashmina certificata GI". The GI badge shows on cards and product pages for every certified product.
@@ -38,7 +38,7 @@ Open http://localhost:8000. For the preview, build with `--base-url http://local
 
 1. **Photos:** put the files in `catalogue/photos/` (JPG or PNG, portrait 4:5 works best, at least 1200 px wide).
 2. **One new row in `catalogue/products.csv`** (open it in Excel or Google Sheets, keep the column names). Fill every column you know. `photos` takes filenames separated by `;`. Leave `status` as `draft` until you are sure.
-3. **Check, then publish:** run `python build.py --check`. If a guard fails, the message names the SKU and the problem. When it passes, change `status` to `live`, commit and push. The site updates by itself (see Deploy).
+3. **Check, then publish:** run `python build.py --check`. If a guard fails, the message names the SKU and the problem. When it passes, change `status` to `live`, commit and push. Nothing is live until launch day; after that the site rebuilds itself whenever `main` changes (see "Status and launch day").
 
 **What happens to your photos.** `build.py` makes WebP copies at 400, 800 and 1200 px wide (never enlarged), writes a `srcset` so a phone downloads the small one, loads every image below the first screen lazily, and keeps every image written to `site/` under 300 KB (it lowers the quality step by step if a photo needs it). The originals stay in `catalogue/photos/` and are never published. A test fails the build if any image is over the cap.
 
@@ -89,11 +89,13 @@ Each product folder gets: `vinted.txt`, `subito.txt`, `instagram_it.txt`, `insta
 - **Who speaks:** the brand by default, or the founder with `voice = "founder"` in `site.toml`. Never an artisan, a customer or an invented person.
 - **AI label:** every caption that goes with an AI-voiced video ends with `Voce generata con AI / AI-generated voice` (Instagram captions and WhatsApp Status). **When you post, switch on Instagram's AI label** (on the last screen before sharing a Reel, in Advanced settings, look for the option to label the content as made with AI; menu wording changes). [Meta's help page](https://help.instagram.com/761121959519495) says realistic AI voiceovers need that label and that Meta may add it itself if you do not. If you ever record a real voice, set `ai_voice = false`.
 
-## Deploy: Cloudflare Pages (private repo)
+## Status and launch day
 
-The repo stays private. GitHub only runs the tests. Cloudflare builds and hosts the site.
+Status: not deployed. No Cloudflare project and no domain yet. Work branch: claude/gifted-babbage-g4esnz. Every session branches from it.
 
-**One-time setup in the Cloudflare dashboard**
+Launch (owner only): create main from the work branch, connect Cloudflare Pages with production branch main, then add a domain if wanted. Until main exists, nothing is live.
+
+**For launch day: one-time setup in the Cloudflare dashboard (owner only, after `main` exists)**
 
 1. Log in, open **Workers & Pages**, press **Create application**, choose the **Pages** tab, then **Connect to Git**.
 2. Authorise the Cloudflare GitHub app. Choose **Only select repositories** and pick `hissansadiq/zoon-e-luna`. Private repos are supported.
@@ -109,11 +111,11 @@ The build command runs the whole test suite before it builds, so a failing test 
 
 Every other branch gets a private-looking preview address you can open to check a change.
 
-**Make a failing guard block the merge (GitHub)**
+**For launch day: make a failing guard block the merge (GitHub)**
 
 `.github/workflows/ci.yml` runs the tests, the guards and a full build on every push and pull request. To make it required: GitHub, repo **Settings**, **Branches** (or **Rules**, **Rulesets**), add a rule for `main`, tick **Require a pull request before merging** and **Require status checks to pass**, and select **`tests-and-guards`**. Branch protection on private repos needs GitHub Pro or Team; on the free plan you cannot enforce it, but Cloudflare still refuses to deploy a failing build, so nothing bad goes live.
 
-**Custom domain later (do not buy one yet)**
+**For launch day or later: custom domain (do not buy one yet)**
 
 1. Buy the domain wherever you like.
 2. In the Pages project open **Custom domains**, press **Set up a domain**, enter it and follow the DNS instruction shown. If the domain's DNS is on Cloudflare it is automatic; otherwise add the CNAME record Cloudflare shows at your registrar.
@@ -147,7 +149,7 @@ docs/                         brief, plan, screenshots
 
 ### Lighthouse (mobile)
 
-Lighthouse 12.8.2, mobile emulation with simulated slow 4G, run in a sandbox against a local copy of the preview build (placeholder photos, the preview's `noindex` removed so the SEO score means something). Treat the numbers as a floor check, not a promise: real phones and real photos will move them. Re-run on the live address once you have real photos.
+Lighthouse 12.8.2, mobile emulation with simulated slow 4G, run in a sandbox against a local copy of the preview build (placeholder photos, the preview's `noindex` removed so the SEO score means something). Treat the numbers as a floor check, not a promise: real phones and real photos will move them. Re-run on the live address after launch, once you have real photos.
 
 | Page | Performance | Accessibility | Best practices | SEO | LCP | CLS |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -193,7 +195,7 @@ Accepted deviation: the italic "e" in the wordmark (it is the logo, not a headin
 - **Fibre naming on labels.** EU textile law (Regulation 1007/2011) requires fibre composition on the label. How exactly "pashmina" may be named there is something to confirm with your commercialista or a labelling adviser. I did not decide it for you.
 - **Legal pages are drafts.** Withdrawal rights text follows the EU directive and the Italian Consumer Code, but have it checked before launch.
 - **Respellings and voice quality are untested by ear.**
-- **`robots.txt` on `pages.dev`** works because the site is at the root of its address. Keep it at the root of a domain, never in a subfolder.
+- **`robots.txt` on `pages.dev`** will work after launch because the site sits at the root of its address. Keep it at the root of a domain, never in a subfolder.
 
 ## What I still need from you
 
@@ -207,7 +209,7 @@ Accepted deviation: the italic "e" in the wordmark (it is the logo, not a headin
 8. Final Italian copy review of every page, plus a legal check of shipping and returns, privacy and legal notice.
 9. Your own founder story lines for the "Our story" page (I only used facts you gave me).
 10. Instagram URL (optional, `instagram_url` in `site.toml`).
-11. Connect Cloudflare Pages once (steps above) and, if you can, set the required status check.
+11. On launch day: create `main` from the work branch, connect Cloudflare Pages once (steps above) and, if you can, set the required status check.
 12. Choose the ElevenLabs Italian voice and test the model; decide the English voice; listen to the respellings.
 13. Confirm the technique wording in the video scripts ("finished with sozni embroidery", "woven in the kani technique") matches each real product.
 14. Confirm your supplier details before any "direct" or "at the source" claim. For now the only such claim is the hero sentence; the footer tagline, the three promises and the story page make none.
