@@ -44,7 +44,10 @@ def process_photo(src: Path, dest_dir: Path, stem: str) -> PhotoSet:
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
     with Image.open(src) as opened:
-        im = ImageOps.exif_transpose(opened).convert("RGB")
+        im = ImageOps.exif_transpose(opened)
+        if im.has_transparency_data:  # cut-out PNGs: put them on the site's paper colour, not black
+            im = Image.alpha_composite(Image.new("RGBA", im.size, OFFWHITE + (255,)), im.convert("RGBA"))
+        im = im.convert("RGB")
     w, h = im.size
     widths = [x for x in WIDTHS if x <= w] or [w]
     for target in widths:
