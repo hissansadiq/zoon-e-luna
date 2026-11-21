@@ -442,3 +442,43 @@ def test_cli_builds_the_real_sample_catalogue_without_samples():
     html = " ".join(p.read_text(encoding="utf-8") for p in out.rglob("*.html"))
     assert "SAMPLE" not in html
     assert not list(out.glob("prodotto/*"))
+
+
+# ---- self-hosted web fonts ---------------------------------------------------------------------------------------------
+FONT_BUDGET_BYTES = 150_000
+
+
+def font_problems(css, files, preloads):
+    """Problems with web fonts. `files` maps a built path ("static/fonts/x.woff2") to its size in bytes."""
+    import posixpath
+    problems = []
+    for block in re.findall(r"@font-face\s*\{[^}]*\}", css):
+        for url in re.findall(r"url\(\s*['\"]?([^'\")\s]+)", block):
+            if re.match(r"(https?:)?//", url):
+                problems.append(f"remote font: {url}")
+            elif posixpath.normpath(posixpath.join("static/css", url)) not in files:
+                problems.append(f"missing font file: {url}")
+    if sum(files.values()) > FONT_BUDGET_BYTES:
+        problems.append(f"fonts total {sum(files.values())} bytes, budget {FONT_BUDGET_BYTES}")
+    problems += [f"remote preload: {h}" for h in preloads if re.match(r"(https?:)?//", h)]
+    return problems
+
+
+def test_web_fonts_are_self_hosted_and_within_budget(tmp_path, live_and_sample, photos_dir):
+    out = build(tmp_path, live_and_sample, photos_dir)
+    css = (out / "static" / "css" / "site.css").read_text(encoding="utf-8")
+    assert "@font-face" in css
+    fonts = {f.relative_to(out).as_posix(): f.stat().st_size for f in (out / "static" / "fonts").glob("*.woff2")}
+    preloads = [m for f in out.rglob("*.html")
+                for m in re.findall(r'<link rel="preload"[^>]*href="([^"]+)"', f.read_text(encoding="utf-8"))]
+    assert preloads and all("eb-garamond-latin-400-normal.woff2" in h for h in preloads)
+    assert font_problems(css, fonts, preloads) == []
+
+
+def test_font_budget_detector_fires_on_bad_input():
+    bad_css = '@font-face { font-family: "X"; src: url("https://fonts.gstatic.com/s/x.woff2") format("woff2"); }'
+    problems = font_problems(bad_css, {"static/fonts/big.woff2": 200_000}, ["https://fonts.gstatic.com/x.woff2"])
+    assert len(problems) == 3
+    missing = font_problems('@font-face { src: url("../fonts/gone.woff2"); }', {}, [])
+    assert missing == ["missing font file: ../fonts/gone.woff2"]
+    assert font_problems('@font-face { src: local("Arial"); }', {}, []) == []
