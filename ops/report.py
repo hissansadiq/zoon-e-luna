@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import sys
 import tomllib
 from dataclasses import dataclass
@@ -29,6 +30,10 @@ KILL_ABOVE = Decimal("15")
 COLUMNS = ["date", "sku", "channel", "price_paid_eur", "landed_cost_eur", "shipping_cost_eur",
            "buyer_type", "ad_campaign", "ad_spend_attributed_eur"]
 ZERO = Decimal("0")
+CONTACT_MSG = "Customer contact details never go in this repo. Keep them in WhatsApp."
+PERSONAL_COLUMN_WORDS = ("name", "nome", "phone", "telefono", "email", "address", "indirizzo", "instagram", "handle")
+_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}")
+_PHONE = re.compile(r"\+?\d(?:[ ()]?\d){6,}")  # 7 or more digits, single spaces or brackets allowed between them
 
 
 class OrderError(ValueError):
@@ -106,12 +111,19 @@ def load_orders(path) -> list[Order]:
     orders = []
     with open(path, newline="", encoding="utf-8-sig") as fh:
         reader = csv.DictReader(fh)
+        for col in reader.fieldnames or []:
+            if any(w in col.lower().replace("-", "") for w in PERSONAL_COLUMN_WORDS):
+                raise OrderError(f"orders.csv: column '{col}' looks like personal data. {CONTACT_MSG}")
         missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
         if missing:
             raise OrderError(f"orders.csv: missing columns: {', '.join(missing)}")
         for line, row in enumerate(reader, start=2):
             if not any((v or "").strip() for v in row.values()):
                 continue
+            for col, value in row.items():
+                if _EMAIL.search(value or "") or _PHONE.search(value or ""):
+                    # never echo the value: it would put the contact detail in a terminal or log
+                    raise OrderError(f"orders.csv line {line}, column '{col}': {CONTACT_MSG}")
             sale = bool((row["sku"] or "").strip())
             try:
                 day = datetime.strptime((row["date"] or "").strip(), "%Y-%m-%d").date()

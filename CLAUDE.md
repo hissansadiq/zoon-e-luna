@@ -43,6 +43,7 @@ Every rule below fails the build or the test suite when broken. A rule without a
 | **Privacy by default:** no third-party fonts or scripts, no cookies, analytics off unless `site.toml` says otherwise. | `tests/test_site.py::test_analytics_off_by_default_and_no_third_party_requests`, `::test_goatcounter_flag`, `::test_cloudflare_flag` |
 | **Placeholders stay visible:** unknown legal details render as `[TO BE FILLED]`, never as invented values. | `tests/test_site.py::test_footer_has_business_name_and_marked_placeholders`, `tests/test_config_images.py::test_real_config_loads_with_safe_defaults` |
 | **Ops report:** KILL above EUR 15 per sale, Phase 2 gates (50 units, 40% margin, 30% strangers, pop-up flag). | `tests/test_ops_report.py` (16 tests) |
+| **No customer contact details in `ops/orders.csv`:** the loader refuses any column whose name contains name, nome, phone, telefono, email, address, indirizzo, instagram or handle (case and hyphens ignored), and any cell holding an email address or a phone-like number (7 or more digits, optionally starting with +, single spaces or brackets allowed between digits). Message: "Customer contact details never go in this repo. Keep them in WhatsApp." It names the line and column and never prints the value. The file stays tracked: sessions run in temporary containers, so an untracked file would be lost. | `tests/test_ops_privacy.py::test_personal_data_column_is_refused` (11 names), `::test_contact_looking_cell_is_refused_in_any_column`, `::test_contact_in_a_standard_column_is_refused`, `::test_report_cli_refuses_and_never_prints_the_contact`; negative controls `::test_negative_control_realistic_rows_load`, `::test_negative_control_harmless_extra_column_with_six_digits_loads` |
 
 When you add a rule, add a test that passes on good input AND one that fails on bad input (a negative control). Several checks here have one on purpose.
 
@@ -58,7 +59,7 @@ When you add a rule, add a test that passes on good input AND one that fails on 
 - **GitHub Actions is blocked by an account billing flag** (the owner's statement). `.github/workflows/ci.yml` is valid YAML, but its only run so far ended `startup_failure`. Until the flag is cleared, tests run only locally (and, after launch, inside the Cloudflare build command). Branch protection on a private repo also needs GitHub Pro or Team.
 - **Customers see price bands, never tiers.** `tier` stays in the CSV only for pricing discipline.
 - **Material and composition are written in English** in the CSV and translated for Italian through the `[terms]` table in `site.toml`. A word missing from the table stays as typed.
-- **Guards apply to `live` and `sold_out`; honest labelling applies to every row.** Four guards go beyond the brief (sample safety, real GI reference, tier and category required, photo files must exist).
+- **Guards apply to `live` and `sold_out`; honest labelling applies to every row.** Six guards go beyond the brief (sample safety, real GI reference, tier and category required, photo files must exist, photo format, Stripe link); the composition check extends honest labelling.
 - **Voice defaults:** brand voice, 2.5 words per second, AI label on. Model recommendation for Italian: ElevenLabs Multilingual v2 (`eleven_multilingual_v2`), also test `eleven_v3`. The English voice is not decided; `video_script_en.txt` stays a separate file.
 - **No em dashes anywhere.** Use commas, colons or full stops.
 
@@ -77,14 +78,14 @@ When you add a rule, add a test that passes on good input AND one that fails on 
    - Real-device and screen-reader testing (only Lighthouse and the Hallmark checks were run).
    - The GitHub Actions workflow has never run.
 5. **Etsy:** stays off unless the owner designs the products or Etsy's rules change.
-6. **Pending follow-up list from the owner.** The owner said a further list of changes is coming in the next session. It had not been received when this file was written, so nothing from it is assumed or started. Ask for it first, and do not begin other work before you have it.
+6. **Done: the owner's follow-up list.** It was the design review request of 21 November (`docs/design-review.md`). New sessions must not stop to ask for it.
 
 ## How to run
 
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt        # Windows: .venv\Scripts\pip ...
-.venv/bin/python -m pytest                            # whole suite, 232 tests at handover, about 20 seconds
+.venv/bin/python -m pytest                            # whole suite, 292 tests, about 20 seconds
 .venv/bin/python build.py --check                     # guards only
 .venv/bin/python build.py                             # public site into site/ (no drafts)
 .venv/bin/python build.py --preview --base-url http://localhost:8000   # site WITH sample products into out/preview, noindex

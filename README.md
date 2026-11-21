@@ -9,7 +9,7 @@ I used your defaults and decided the rest. Change any of these and tell me.
 1. **Python 3.11 or newer.** The settings reader needs it. The libraries are Jinja2 and Pillow (image resizing) in `requirements.txt`. pytest and Playwright are for development and live in `requirements-dev.txt`; Cloudflare never installs that file, its build command installs `pytest>=8` by itself.
 2. **The repo is private.** `products.csv` holds landed costs, so nothing deploys from GitHub Pages. The site is not deployed yet; on launch day it goes to Cloudflare Pages (see "Status and launch day"). A test proves that landed cost and the `notes` column never appear in any generated HTML, JSON-LD or channel file.
 3. **Guards apply to `live` and `sold_out` rows** (both are published). The honest-labelling guard applies to **every** row, drafts included, and reads name, description, material and care text in both languages.
-4. **Four guards beyond your three**, because they close real loopholes: a `SAMPLE` SKU must stay `draft`; a published product with `gi_certified=true` needs a real `gi_cert_ref` (not empty, not `[TO BE FILLED]`); a published product needs `tier` and `category` (the shop filters need them); every listed photo file must exist in `catalogue/photos/`.
+4. **Six guards beyond your three**, because they close real loopholes: a `SAMPLE` SKU must stay `draft`; a published product with `gi_certified=true` needs a real `gi_cert_ref` (not empty, not `[TO BE FILLED]`); a published product needs `tier` and `category` (the shop filters need them); every listed photo file must exist in `catalogue/photos/`; every photo must be a .jpg, .jpeg, .png or .webp that opens; a published product's Stripe link must start with `https://`. The honest-labelling guard also reads `composition_pct`.
 5. **Customers never see "entry / core / halo".** Tier stays in the CSV for your pricing discipline. The shop filters by price band (default: up to 50, 50 to 100, over 100; change `band_edges` in `site.toml`), by category, and by "Pashmina certificata GI". The GI badge shows on cards and product pages for every certified product.
 6. **`material` and `composition_pct` are written in English** in the CSV. Italian pages and posts translate them through the `[terms]` table in `site.toml`. A word not in the table stays as typed.
 7. **Prices:** the site shows EUR. `price_inr` is shown as an indicative line on the product page, with no India checkout.
@@ -48,7 +48,10 @@ What the guards stop, in plain words:
 | --- | --- |
 | Margin | a live product's price is below 2.4 times its landed cost |
 | Honest labelling | any name or description says "pashmina" and the product is not GI certified. Allowed: "pashmina blend" or "misto pashmina" on the same line, with `composition_pct` filled |
+| Composition | the product is not GI certified and `composition_pct` says 100% pashmina, or mentions pashmina while no name, description or material says "pashmina blend" or "misto pashmina". Applies to drafts too |
 | Completeness | a live product has no photo, a missing language, no price, no category or no tier |
+| Photo format | a listed photo is not .jpg, .jpeg, .png or .webp, or cannot be opened (for example an iPhone HEIC photo renamed .jpg). Applies to drafts too. On iPhone: Settings, Camera, Formats, Most Compatible |
+| Stripe link | a live or sold-out product's Stripe link does not start with `https://` |
 | Sample safety | a `SAMPLE` SKU is anything but `draft` |
 | GI reference | `gi_certified=true` without a real `gi_cert_ref` |
 
@@ -62,6 +65,8 @@ date,sku,channel,price_paid_eur,landed_cost_eur,shipping_cost_eur,buyer_type,ad_
 ```
 
 `buyer_type` is `warm` (someone you already knew) or `stranger`. If an ad campaign spent money but sold nothing yet, add a row with an empty `sku` and the spend: it is not counted as a unit, and the campaign shows **KILL**.
+
+**No customer contact details.** Never put names, phone numbers, emails, addresses or Instagram handles in `orders.csv`. The report refuses the file with "Customer contact details never go in this repo. Keep them in WhatsApp." if a column is named like that (name, nome, phone, telefono, email, address, indirizzo, instagram, handle) or any cell holds an email address or 7 or more digits (so write order numbers with 6 digits at most).
 
 ## Run the weekly report
 
@@ -141,7 +146,7 @@ docs/                         brief, plan, screenshots
 
 ### Tests
 
-`python -m pytest` runs the whole suite (guards, site, channels, voice, ops, cost-leak). Each guard has a test that fails on a bad row and one that passes on a good row. Current result: 232 passed, 0 skipped.
+`python -m pytest` runs the whole suite (guards, site, channels, voice, ops, cost-leak). Each guard has a test that fails on a bad row and one that passes on a good row. Current result: 292 passed, 0 skipped.
 
 ### Screenshots
 

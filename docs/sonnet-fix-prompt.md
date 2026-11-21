@@ -6,12 +6,12 @@ Copy everything below the line into a new Claude Code session (Sonnet) on the `h
 
 Read CLAUDE.md, docs/design-review.md and docs/DESIGN.proposed.md first.
 
-You are implementing an approved subset of an art direction review of the Zoon e Luna site. The review is in `docs/design-review.md` (findings Z01 to Z34), the target design system is `docs/DESIGN.proposed.md`. CLAUDE.md's rules and tests are fixed: they win over this prompt, over the review and over any skill's advice. If something here conflicts with CLAUDE.md, stop that item, leave it undone and report it.
+You are implementing an approved subset of an art direction review of the Zoon e Luna site. The review is in `docs/design-review.md` (findings Z01 to Z35), the target design system is `docs/DESIGN.proposed.md`. CLAUDE.md's rules and tests are fixed: they win over this prompt, over the review and over any skill's advice. If something here conflicts with CLAUDE.md, stop that item, leave it undone and report it.
 
 ## Starting point
 
 - Start from branch `claude/gifted-babbage-g4esnz` (it holds the code with the Phase 0 fix, the review, the proposal and the "before" screenshots). Commit on the branch your session designates; if none is designated, create `claude/design-fixes` from `claude/gifted-babbage-g4esnz`. Do not touch `main` and do not open a pull request unless the owner asks.
-- Set up exactly as CLAUDE.md "How to run" says: a virtualenv, `pip install -r requirements-dev.txt`, `python -m pytest` (271 tests pass at the start; confirm this number before you change anything and report it).
+- Set up exactly as CLAUDE.md "How to run" says: a virtualenv, `pip install -r requirements-dev.txt`, `python -m pytest` (292 tests pass at the start; confirm this number before you change anything and report it).
 - Playwright's Chromium is already installed in cloud sessions; do not download another browser. Anything you install for checks (Lighthouse, puppeteer-core, font packages) goes in a scratch folder **outside the repo**. Never add it to `requirements.txt`, `requirements-dev.txt`, a lockfile or the repo.
 
 ## Skills to load
@@ -58,7 +58,7 @@ You are implementing an approved subset of an art direction review of the Zoon e
 
 **Acceptance:**
 
-- `python -m pytest` all green, 273 or more tests.
+- `python -m pytest` all green, 294 or more tests.
 - Contrast (compute and report): ink on paper 15.70:1, muted on paper 6.16:1, paper on ink-hover 12.08:1, thread focus ring on ink 5.81:1, nav current underline ink on paper 15.70:1.
 - Screenshots: headings render in EB Garamond and body in Hanken at 375 and 1440 (not Times, not Inter); no saffron fill anywhere on the public pages.
 - Lighthouse mobile 95+ in all four categories on the three pages, CLS 0. If performance falls under 95, drop Hanken (keep system-ui body) and say so.
@@ -93,7 +93,7 @@ You are implementing an approved subset of an art direction review of the Zoon e
 
 ## Phase 3: components
 
-**Fixes:** Z05, Z07, Z09, Z10, Z14, Z16, Z21, Z22, Z25.
+**Fixes:** Z05, Z07, Z09, Z10, Z14, Z16, Z21, Z22, Z25, Z35.
 
 **May touch:** `zel/static/css/site.css`, `zel/templates/_macros.html`, `home.html`, `shop.html`, `product.html`, `zel/static/js/shop.js`, `zel/i18n.py`, `zel/site.py` (spec row order and data for the product block only), `tests/test_site.py` (new tests only), `docs/design-review/after/phase-3/`.
 
@@ -108,7 +108,8 @@ You are implementing an approved subset of an art direction review of the Zoon e
 5. Cards (Z14): name `--text-card`, price Hanken 400 1rem, GI tag per section 6 with the badge text verbatim, radius 0.
 6. Promises (Z09): a hairline list without numerals (delete `.value-n` markup and CSS); `values_title` «Tre promesse» / «Three promises»; the three item texts unchanged.
 7. Product block (Z07, Z16, Z25): order exactly as `DESIGN.proposed.md` section 6, "Product information block". The composition line uses the same translated text as the Composizione spec row. The GI block holds the badge text, `gi_explain` verbatim, the certificate reference row when real (move it out of the spec list, same text and label `gi_ref`), and a text link to the guide with a new key `gi_guide_link` («Come riconoscere la vera pashmina» / «How to tell real pashmina»: these are the guide's existing page titles). Drop the Categoria spec row. Trust line: new key `trust_line` built with `cfg.site.shipping_from`, «Spediamo da {city}. Diritto di recesso di 14 giorni.» / «Shipped from {city}. 14-day right of withdrawal.», shown only when the piece is not sold out (the order note right above already links to the shipping and returns page, which holds the legal detail). Spec values capitalised for display with `.specs dd::first-letter { text-transform: uppercase; }`. No middle dots.
-8. New tests: `test_trust_line_on_available_products_only` (present in both languages on a live product, absent on a sold-out one), `test_gi_block_links_to_the_guide_and_shows_the_reference` (certified product page contains the guide URL inside the GI block and the real reference; an uncertified page has neither), `test_empty_filter_state_has_a_reset_button`.
+8. Breadcrumb (Z35): in `product.html` keep `<nav class="crumbs">` but show only the shop link; delete the `/` separator and the product name `<span>`. No test change.
+9. New tests: `test_trust_line_on_available_products_only` (present in both languages on a live product, absent on a sold-out one), `test_gi_block_links_to_the_guide_and_shows_the_reference` (certified product page contains the guide URL inside the GI block and the real reference; an uncertified page has neither), `test_empty_filter_state_has_a_reset_button`.
 
 **Acceptance:**
 
@@ -166,7 +167,7 @@ You are implementing an approved subset of an art direction review of the Zoon e
 - Z23: «per Natale» in `soon_text`.
 - Z24: the wording of the INR line (the layout change is allowed only as part of Z07).
 - Z33: per-photo descriptions for alt text.
-- Z34: «Esaurito» or «Venduto».
+- Z34: «Esaurito» or «Venduto». When decided, show the word on the price line and fade the photo instead of a sticker (from F22).
 - The choice of `hero_photo` and every real photo.
 
 ## Excluded: TEST CHANGE, NEEDS APPROVAL
