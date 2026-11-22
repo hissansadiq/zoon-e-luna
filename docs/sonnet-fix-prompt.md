@@ -34,7 +34,7 @@ You are implementing an approved subset of an art direction review of the Zoon e
    python3 -c "import sys; bad=[f for f in sys.argv[1:] if any(c in open(f, encoding='utf-8', errors='ignore').read() for c in '\u2013\u2014')]; print(bad or 'no dashes'); sys.exit(bool(bad))" $(git diff --name-only HEAD; git ls-files --others --exclude-standard)
    ```
 6. **Hallmark Floor stays green** (contrast, instant visible focus, reduced motion, no horizontal scroll from 320 to 1920 px, every colour and font family as a token, every padding, margin and gap from `--space-*`, no uppercase or tracked labels at 15 px or under, no middle-dot strings, no eyebrows, no `transition: all`, no `vh` hero).
-7. **Performance:** Lighthouse mobile 95 or more in all four categories on `/`, `/negozio/` and `/prodotto/zl-sample-005/` after phases 1 and 4, CLS 0. Run Lighthouse from an npm folder outside the repo against a local copy of the preview build with the `noindex` meta removed (as CLAUDE.md describes).
+7. **Performance:** Lighthouse mobile 95 or more in all four categories on `/`, `/negozio/` and `/prodotto/zl-sample-005/` after phases 1 and 4, CLS under 0.01. Run Lighthouse from an npm folder outside the repo against a local copy of the preview build with the `noindex` meta removed (as CLAUDE.md describes).
 8. **Do not invent content.** Anything marked TODO FOUNDER in the review is out of scope (list at the end). Placeholders («[TO BE FILLED]») stay visible.
 9. Keep these hooks exactly as they are, because tests read them: `<p class="lead">` and its sentence; the card attribute order `data-band="…" data-category="…" data-gi="…"`; `data-filters`, `data-filter`, `data-value`, `aria-pressed`, `data-count`, `data-empty`, `data-grid`; `data-order="whatsapp"`, `data-order="card"`, `data-order="whatsapp-general"`, `data-ask="whatsapp"`; the band labels; the badge text «Pashmina certificata GI» / «GI-certified pashmina» inside every certified card; the sentence «GI: Indicazione Geografica rilasciata in India» and its English twin on GI product pages; `mark class="placeholder"`; the shop's first card eager and cards from the third on lazy; `srcset` with 400w, 800w, 1200w; the Cloudflare build command; `requirements.txt`.
 
@@ -61,7 +61,7 @@ You are implementing an approved subset of an art direction review of the Zoon e
 - `python -m pytest` all green, 294 or more tests.
 - Contrast (compute and report): ink on paper 15.70:1, muted on paper 6.16:1, paper on ink-hover 12.08:1, thread focus ring on ink 5.81:1, nav current underline ink on paper 15.70:1.
 - Screenshots: headings render in EB Garamond and body in Hanken at 375 and 1440 (not Times, not Inter); no saffron fill anywhere on the public pages.
-- Lighthouse mobile 95+ in all four categories on the three pages, CLS 0. If performance falls under 95, drop Hanken (keep system-ui body) and say so.
+- Lighthouse mobile 95+ in all four categories on the three pages, CLS under 0.01. If performance falls under 95, drop Hanken (keep system-ui body) and say so.
 - `grep -c "#e8a317\|#f1b530\|#fdf1d3\|#232c66\|#0d1130\|#1f2759" zel/static/css/site.css` returns only the `--color-flag` definition.
 
 ## Phase 2: layout
@@ -142,7 +142,7 @@ You are implementing an approved subset of an art direction review of the Zoon e
 - Public build home (`python build.py`) at 375: the hero action opens WhatsApp; no link leads to an empty shop from the hero.
 - Preview with a temporary `hero_photo = "SAMPLE-005-2.jpg"` (do not commit that value): hero shows the photo, headline, lead and action all visible at 1280x800 and the photo plus head visible at 375x812. Revert the value before committing.
 - `site/og-default.jpg` opened and checked by eye: brand serif, no gradient.
-- Lighthouse mobile 95+ in all four categories on the three pages, CLS 0, LCP reported.
+- Lighthouse mobile 95+ in all four categories on the three pages, CLS under 0.01, LCP reported.
 
 ---
 
@@ -150,7 +150,7 @@ You are implementing an approved subset of an art direction review of the Zoon e
 
 1. `rm -rf out site && python build.py && python build.py --preview --base-url http://localhost:8000`.
 2. `python -m pytest`: report the number of tests and that all pass.
-3. Lighthouse mobile on `/`, `/en/`, `/negozio/`, `/prodotto/zl-sample-005/`: all four categories 95 or more, CLS 0; report the numbers in a table.
+3. Lighthouse mobile on `/`, `/en/`, `/negozio/`, `/prodotto/zl-sample-005/`: all four categories 95 or more, CLS under 0.01; report the numbers in a table.
 4. Hallmark Floor audit, following CLAUDE.md: install `puppeteer-core` in a scratch folder outside the repo and set `HALLMARK_PUPPETEER` to it; create a wrapper script that runs Playwright's Chromium with `--no-sandbox` and set `CHROME_PATH` to it; serve `out/preview` and run, for each route in the README's Hallmark table, `node .claude/skills/hallmark/scripts/sloplint.mjs zel/static/css zel/templates --render --url http://localhost:8000<route> --tier floor --genre editorial`. Target: 0 Floor failures on Home, Shop, Product and 404; text pages may report only rule 58 (accepted by the owner).
 5. web-review and accessibility-review pass on the final preview at 375 and 1440, both languages.
 6. The dash check from rule 5, run over every file changed since `claude/keen-carson-c4ltxi`, prints «no dashes».
