@@ -44,14 +44,18 @@
       <svg class="moon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><path d="M21.5 3.2a13.2 13.2 0 1 0 7.3 22.6A11 11 0 0 1 21.5 3.2z"/></svg>
       <span class="brand-name">Zoon <em>e</em> Luna</span>
     </a>
-    <a class="lang-switch" data-lang-switch="{{ other_lang }}" hreflang="{{ other_lang }}" lang="{{ other_lang }}" href="{{ u(alt_path) }}" aria-label="{{ t.lang_aria }}">{{ t.lang_text }}</a>
     <nav class="nav" aria-label="{{ t.nav_label }}">
-      <ul>
-      {% for key, label, path in nav %}
-        <li><a href="{{ u(path) }}"{% if key == page_key %} aria-current="page"{% endif %}>{{ label }}</a></li>
-      {% endfor %}
-      </ul>
+      <details class="menu" open>
+        <summary>{{ t.menu }}</summary>
+        <ul>
+        {% for key, label, path in nav %}
+          <li><a href="{{ u(path) }}"{% if key == page_key %} aria-current="page"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+        </ul>
+      </details>
+      <script>if(!matchMedia('(min-width: 56rem)').matches)document.currentScript.previousElementSibling.open=false</script>
     </nav>
+    <a class="lang-switch" data-lang-switch="{{ other_lang }}" hreflang="{{ other_lang }}" lang="{{ other_lang }}" href="{{ u(alt_path) }}" aria-label="{{ t.lang_aria }}">{{ t.lang_text }}</a>
   </div>
 </header>
 <main id="main">
@@ -60,7 +64,7 @@
 {% macro fill(value) %}{% if '[TO BE FILLED]' in value %}<mark class="placeholder">{{ value }}</mark>{% else %}{{ value }}{% endif %}{% endmacro %}
 <footer class="site-footer">
   <div class="wrap footer-grid">
-    <div>
+    <div class="footer-about">
       <p class="footer-brand"><svg class="moon" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><path d="M21.5 3.2a13.2 13.2 0 1 0 7.3 22.6A11 11 0 0 1 21.5 3.2z"/></svg> {{ cfg.business.name }}</p>
       <p class="footer-tag">{{ t.tagline }}</p>
     </div>
@@ -77,13 +81,13 @@
         <li><a href="{{ u(privacy_path) }}">{{ t.foot_privacy }}</a></li>
         <li><a href="{{ u(legal_path) }}">{{ t.foot_legal_notice }}</a></li>
       </ul>
-      <p class="footer-legal">
-        {{ cfg.business.name }}<br>
-        {{ t.foot_vat }}: {{ fill(cfg.business.vat_number) }}<br>
-        {{ t.foot_address }}: {{ fill(cfg.business.address) }}<br>
-        {{ t.foot_email }}: {{ fill(cfg.business.email) }}
-      </p>
     </div>
+    <p class="footer-legal">
+      {{ cfg.business.name }}<br>
+      {{ t.foot_vat }}: {{ fill(cfg.business.vat_number) }}<br>
+      {{ t.foot_address }}: {{ fill(cfg.business.address) }}<br>
+      {{ t.foot_email }}: {{ fill(cfg.business.email) }}
+    </p>
   </div>
 </footer>
 {% block scripts %}{% endblock %}

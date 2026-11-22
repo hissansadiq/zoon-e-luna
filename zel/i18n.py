@@ -69,7 +69,7 @@ TECHNIQUE_KEYS = {
 STRINGS = {
     "it": {
         "skip": "Vai al contenuto",
-        "nav_label": "Navigazione principale",
+        "nav_label": "Navigazione principale", "menu": "Menu", "photo_count": "foto",
         "nav_shop": "Negozio", "nav_story": "Storia", "nav_guide": "Guida pashmina",
         "nav_shipping": "Spedizioni", "nav_contact": "Contatti",
         "lang_text": "EN", "lang_aria": "Read this page in English", "lang_name": "Italiano",
@@ -124,7 +124,7 @@ STRINGS = {
     },
     "en": {
         "skip": "Skip to content",
-        "nav_label": "Main navigation",
+        "nav_label": "Main navigation", "menu": "Menu", "photo_count": "photos",
         "nav_shop": "Shop", "nav_story": "Story", "nav_guide": "Pashmina guide",
         "nav_shipping": "Shipping", "nav_contact": "Contact",
         "lang_text": "IT", "lang_aria": "Leggi questa pagina in italiano", "lang_name": "English",

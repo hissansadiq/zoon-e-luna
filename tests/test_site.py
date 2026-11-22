@@ -13,7 +13,7 @@ from zel.catalogue import COLUMNS
 from zel.config import load_config
 from zel.guards import lint_text
 from zel.i18n import LANGS, PAGES, STRINGS, route
-from zel.site import build_site
+from zel.site import NAV_KEYS, build_site
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://shop.example"
@@ -482,3 +482,53 @@ def test_font_budget_detector_fires_on_bad_input():
     missing = font_problems('@font-face { src: url("../fonts/gone.woff2"); }', {}, [])
     assert missing == ["missing font file: ../fonts/gone.woff2"]
     assert font_problems('@font-face { src: local("Arial"); }', {}, []) == []
+
+
+# ---- layout: phone menu and hero (phase 2) ------------------------------------------------------------------------------
+def menu_problems(html, lang):
+    """Problems with the header menu: the details element, the five page links in order, the language link."""
+    head = re.search(r"<header.*?</header>", html, re.S)
+    if not head:
+        return ["no header"]
+    head = head.group(0)
+    problems = []
+    if '<details class="menu" open>' not in head or "<summary>Menu</summary>" not in head:
+        problems.append("no open details menu with a Menu summary")
+    want = [route(k, lang) for k in NAV_KEYS]
+    got = re.findall(r'<li><a href="([^"]+)"', head)
+    if got != want:
+        problems.append(f"menu links {got}, wanted {want}")
+    if "data-lang-switch" not in head:
+        problems.append("no language link in the header")
+    return problems
+
+
+def test_phone_menu_lists_every_page(tmp_path, live_and_sample, photos_dir):
+    out = build(tmp_path, live_and_sample, photos_dir)
+    pages = list(out.rglob("*.html"))
+    assert len(pages) >= 17
+    for f in pages:
+        lang = "en" if f.relative_to(out).parts[0] == "en" else "it"
+        assert menu_problems(f.read_text(encoding="utf-8"), lang) == [], f
+
+
+def test_menu_detector_fires_on_bad_input():
+    bad = '<header><a data-lang-switch href="/en/">EN</a><ul><li><a href="/negozio/">x</a></li></ul></header>'
+    assert len(menu_problems(bad, "it")) == 2
+    assert menu_problems("<p>no header</p>", "it") == ["no header"]
+
+
+def illustration_problems(html, css):
+    return [x for x in ("hero-moon", "gradient(") if x in html or x in css]
+
+
+def test_hero_has_no_illustration_or_gradient(tmp_path, live_and_sample, photos_dir):
+    out = build(tmp_path, live_and_sample, photos_dir)
+    css = (out / "static" / "css" / "site.css").read_text(encoding="utf-8")
+    assert illustration_problems(read(out, "/"), css) == []
+    assert illustration_problems(read(out, "/en/"), css) == []
+
+
+def test_illustration_detector_fires_on_bad_input():
+    assert illustration_problems('<svg class="hero-moon">', "a { background: linear-gradient(red, blue); }") == ["hero-moon", "gradient("]
+    assert illustration_problems("<h1>Hi</h1>", ".hero { background: var(--color-paper); }") == []

@@ -7,10 +7,13 @@
     <a href="{{ u(shop_path) }}">{{ t.nav_shop }}</a> <span aria-hidden="true">/</span> <span>{{ v.name }}</span>
   </nav>
   <div class="product-grid">
-    <div class="gallery" role="group" aria-label="{{ v.name }}">
-      {% for img in v.images %}
-      <figure class="shot">{{ picture(img, '(min-width: 56rem) 46vw, 92vw', eager=loop.first) }}</figure>
-      {% endfor %}
+    <div class="media">
+      {% if v.images|length > 1 %}<p class="photo-count">{{ v.images|length }} {{ t.photo_count }}</p>{% endif %}
+      <div class="gallery" role="group" aria-label="{{ v.name }}">
+        {% for img in v.images %}
+        <figure class="shot">{{ picture(img, '(min-width: 56rem) 46vw, 92vw', eager=loop.first) }}</figure>
+        {% endfor %}
+      </div>
     </div>
     <div class="info">
       <h1>{{ v.name }}</h1>
